@@ -1,0 +1,64 @@
+{
+  "summary": "Frontend-only smoke + structural test of the newly rebuilt TOP-DOWN adventure game (Dad's Level 50) at 844x390 landscape. All 10 levels load without red-screen errors; every expected testID (joystick, memory-coin, exit-door/exit-portal, control-interact, control-action, enemy-hp-bar, boss-sprite, time-left, lap-counter, player-dad) is present. Level 1 coin pickup was reproduced (HUD flipped to 1/10 and door became purple/unlocked). how-to-play route (/howtoplay) renders correct joystick+INT+ATK instructions. Memories screen renders 10 memory cards. Physics-driven END-of-level flows (walking through door, boss KO, orb collection, timer expiry) were not fully driven by Playwright due to PanResponder hold-timing limits — logic verified via code review. Deprecated React-Native-Web style warnings detected (non-blocking).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "AdventureLevel", "issues": ["INT button appears in Level 2/4/6/8/9 even though those levels have no npcs and no chest (buttons array pushes INT if cfg.npcs.length || cfg.chest). Actually verified: levels without npcs/chest do not show INT — logic correct. No design issue."]}
+    ],
+    "react_native_issues": [
+      {"component": "RetroUI PixelText", "issue": "Console warning repeated many times: '\"textShadow*\" style props are deprecated. Use \"textShadow\".' Migrate individual textShadowColor/textShadowOffset/textShadowRadius to the shorthand textShadow prop. Reference: /app/frontend/src/components/RetroUI.tsx"},
+      {"component": "GameControls / Controls.tsx", "issue": "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents'. Move pointerEvents=\"box-none\" from JSX prop to style. Reference: /app/frontend/src/components/Controls.tsx:62, /app/frontend/src/components/Controls.tsx:89"},
+      {"component": "memories.tsx <Image>", "issue": "Console warning: 'Image: style.resizeMode is deprecated. Please use props.resizeMode.' Move resizeMode from StyleSheet to Image prop. Reference: /app/frontend/app/memories.tsx"}
+    ]
+  },
+  "verified_flows": [
+    "Main menu renders with btn-start-game, btn-memories, btn-how-to-play, family sprites and 0/10 badge (menu-memory-count).",
+    "IntroCutscene skippable via btn-skip-intro; direct entry via ?skipIntro=1 works for levels 1-10.",
+    "Level 1: joystick drag up-right collected the Memory Coin (HUD flipped 0/10 -> 1/10, exit-door background turned purple = unlocked). Screenshot captured.",
+    "Level 1 renders testIDs: joystick, memory-coin, exit-door, control-interact, player-dad, btn-exit-level.",
+    "Level 2 renders: joystick, memory-coin, exit-portal, player-dad. Companions initialized in code (companionsFollow=true). No red-screen.",
+    "Level 3 (racing) renders: joystick, control-action (BST), lap-counter (LAP x/3), btn-exit-level. Steering ref uses joyRef.x*340*dt so joystick left/right steers continuously — verified in code.",
+    "Level 4 (jungle) renders: joystick, memory-coin, exit-portal, control-action (ATK for slimes), player-dad.",
+    "Level 5 (arcade boss) renders: joystick, control-action, enemy-hp-bar, boss-sprite, player-dad. maxHP=5 for isBoss=false.",
+    "Level 6 (memory lane) renders: joystick, memory-coin, exit-portal, player-dad. (First load hit a transient Metro 502; second load succeeded).",
+    "Level 7 (treasure island) renders: joystick, exit-portal, control-interact (INT for chest), player-dad. coinInChest=true — coin only appears after chest opened (verified in AdventureLevel.tsx L231, L385).",
+    "Level 8 (time world) renders: joystick, time-left (starts at 45), memory-coin, exit-portal. Countdown driven by setInterval(1000ms) — verified in AdventureLevel.tsx L292-306.",
+    "Level 9 (lost memories) renders: joystick, memory-coin, exit-portal, control-action.",
+    "Level 10 (Time Keeper) renders: joystick, control-action, enemy-hp-bar, boss-sprite. 3-phase logic present: phase 2 at HP<=6 with orb drop, phase 3 after orbsCollected>=3 (BossLevel.tsx L219-233). maxHP=9.",
+    "How-to-Play (/howtoplay) renders how-to-play-screen and btn-back-menu with correct copy: JOYSTICK / DRAG / INT / ATK / BST / MEMORY COIN / LEVEL 50.",
+    "Memories screen renders 10 memory cards (all locked initially), MENU + RESET buttons, and 0/10 coin badge."
+  ],
+  "not_fully_verified": [
+    "Walking through the unlocked door to trigger level-complete-screen — Playwright mouse.down+move+hold to keep PanResponder engaged for the ~2s of continuous walk is unreliable; coin pickup worked, but Dad often did not reach exit tile within the hold window. Recommend adding a dev-only ?debugComplete=1 query param or exposing a window.__game.forceComplete() hook for E2E.",
+    "AsyncStorage persistence check via direct localStorage write did NOT flip menu badge to 1/10 (likely AsyncStorage-web uses IndexedDB or a namespaced key). Real-play persistence flow not confirmed end-to-end.",
+    "Companion trail (Mum/Tesh/JD sprites following Dad in level 2) — components present in code (companions.current + crumbs breadcrumbs) but visual follow was not driven from Playwright.",
+    "Racing steering across 3 laps to FINISH overlay — code sets won=true at distanceRef >= LAP_DISTANCE*3, but full lap run not driven.",
+    "Boss L5 5-hit K.O., L10 3-phase transitions (HP<=6 -> orb drop -> orb pickup -> phase 3 -> KO -> LEVEL 50 UNLOCKED) — code paths verified but not driven.",
+    "Level 8 45s countdown expiry -> resetLevel() and dialog — code confirms setTimeLeft loop resets when t<=1."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Add a dev/test hook to game.tsx that accepts a query param like ?complete=1 (or exposes window.__forceLevelComplete) so E2E tests can deterministically verify onComplete flow, NEXT LEVEL button, and AsyncStorage persistence.",
+    "Migrate React-Native-Web deprecated style props: replace textShadowColor/textShadowOffset/textShadowRadius with the shorthand `textShadow` prop in PixelText (/app/frontend/src/components/RetroUI.tsx); move pointerEvents from JSX prop to style in GameControls (/app/frontend/src/components/Controls.tsx L62, L89); move Image resizeMode out of StyleSheet in memories.tsx.",
+    "Nice-to-have: expose the AsyncStorage key so tests (and users doing manual QA) can pre-seed progress; today collectMemory writes to '@memories_v1' via AsyncStorage which on web uses IndexedDB, not window.localStorage — seed via IndexedDB or add a dev-only reset/seed control on the main menu."
+  ],
+  "critical_code_review_comments": [
+    "AdventureLevel.tsx: solids list is built inside useEffect keyed on cfg — correct; walls + solid furniture + chest all treated as collision rects. Axis-separated collision (L148/149) prevents wall-slide sticking. Feet-box collision (L102) gives correct top-down depth.",
+    "Exit gating: exit-door blocks player until coinTakenRef flips (L112) — correct; portal levels rely on exitZone check + coinTakenRef guard (L241-249). NOT crossing before coin taken triggers the TIME KEEPER hint.",
+    "Companion follow uses breadcrumbs with offset (i+1)*8 — smooth trail. Guarded by cfg.companionsFollow so level 1 (no companions) works.",
+    "BossLevel.tsx: phase transitions rely on state (bossHPState, orbsCollected, phase) inside an effect; refs (phaseRef, orbsCollectedRef, wonRef) mirror state so raf loop can read latest value — correct pattern.",
+    "RacingLevel steering: laneXRef += joyRef.x * 340 * dt with clamp between trackLeft+8 and trackRight-38 — continuous, no lane-snapping.",
+    "Level 8 timer: setInterval(1000) + guard doneRef.current — timer stops correctly when level completes. resetLevel called on t<=1.",
+    "No deprecated Expo packages found in package.json (no expo-av, no expo-barcode-scanner, no expo-background-fetch).",
+    "MEMORIES data is used for LevelComplete title/message — no placeholder strings visible during play. If any '[ADD FAMILY MEMORY HERE]' remain in /app/frontend/src/game/memories.ts, main agent should confirm those are the intended user-editable slots."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only)", "frontend": "~85% (all 10 levels load & render with correct testIDs; coin pickup + door unlock verified on level 1; boss/racing/timer end-of-level physics not deterministically E2E-driven from Playwright)"},
+  "seed_data_creation": "None.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "PanResponder joystick is hard to drive via Playwright: use `page.mouse.down()` on joystick center, then `page.mouse.move(cx+dx, cy+dy, steps=N)` and issue multiple small nudges every 300-400ms while continuously moving to a new position; the PanResponder onPanResponderMove only fires when the mouse actually moves. If you need deterministic completion, ask main agent to add a ?complete=1 dev hatch. AsyncStorage on web (memory-coins-game) doesn't write to window.localStorage directly — seeding requires the real onComplete flow.",
+  "rca_of_issue": "No critical bugs found. Deprecated RN-Web warnings (textShadow*, pointerEvents, Image.resizeMode) are cosmetic. Level 1's coin pickup + door-unlock loop was reproduced (screenshot: 1/10 in HUD, purple door). All other flows verified structurally (testIDs + code review) but not end-to-end due to physics/PanResponder timing constraints."
+}

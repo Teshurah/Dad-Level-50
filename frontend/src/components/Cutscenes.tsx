@@ -1,0 +1,208 @@
+import React, { useEffect, useState } from "react";
+import { View, StyleSheet, Pressable, Dimensions } from "react-native";
+import { COLORS } from "../game/colors";
+import { PixelText, RetroButton } from "./RetroUI";
+import { PixelSprite, DAD_IDLE, MUM_SPRITE, TESH_SPRITE, JD_SPRITE, GRASSHOPPER, COIN } from "../game/sprites";
+
+const SCRIPT: {
+  bg?: [string, string];
+  text: string;
+  speaker?: string;
+  color?: string;
+  showFamily?: boolean;
+  showTV?: boolean;
+  showHopper?: boolean;
+  flash?: boolean;
+}[] = [
+  { bg: [COLORS.skyDusk, "#ffd6a5"], text: "It's Dad's 50th birthday. The whole family is together in the living room.", showFamily: true, showTV: true },
+  { bg: [COLORS.skyDusk, "#ffd6a5"], text: "Dad opens his last present — a mysterious old retro game cartridge.", showFamily: true, showTV: true },
+  { bg: [COLORS.uiPanel, COLORS.skyNight], text: "We plug it in. The TV glitches. The screen flashes...", showTV: true, flash: true },
+  { bg: [COLORS.skyNight, COLORS.uiBg], text: "PLAYER ONE HAS BEEN CHOSEN.", speaker: "???", color: COLORS.uiDanger, showTV: true },
+  { bg: [COLORS.skyNight, COLORS.uiBg], text: "The TV pulls us in... all four of us are sucked into the game world!", showFamily: true },
+  { bg: [COLORS.skyNight, COLORS.grass], text: "A giant grasshopper appears. He calls himself THE TIME KEEPER.", showHopper: true },
+  { bg: [COLORS.skyNight, COLORS.grass], text: "Dad, you are PLAYER 1. Complete 10 levels. Collect 10 Memory Coins. Reach LEVEL 50 to escape.", speaker: "TIME KEEPER", color: COLORS.grassHopper, showHopper: true },
+  { bg: [COLORS.skyDay, "#a3d9ff"], text: "Ready, Dad? Let's go win this thing.", speaker: "TESH", color: COLORS.teshShirt, showFamily: true },
+];
+
+export function IntroCutscene({ onDone }: { onDone: () => void }) {
+  const { width, height } = Dimensions.get("window");
+  const [i, setI] = useState(0);
+  const scene = SCRIPT[i];
+
+  const next = () => {
+    if (i < SCRIPT.length - 1) setI(i + 1);
+    else onDone();
+  };
+
+  return (
+    <Pressable style={styles.container} onPress={next} testID="intro-cutscene">
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: scene.bg?.[0] ?? COLORS.uiBg }]} />
+      <View style={{ position: "absolute", top: height * 0.4, left: 0, right: 0, bottom: 0, backgroundColor: scene.bg?.[1] ?? COLORS.uiBg }} />
+
+      {scene.flash ? <View style={[StyleSheet.absoluteFill, { backgroundColor: COLORS.uiText, opacity: 0.4 }]} /> : null}
+
+      {/* TV in the room */}
+      {scene.showTV ? (
+        <View style={{ position: "absolute", left: width / 2 - 90, top: height * 0.28 }}>
+          <View style={{ width: 180, height: 120, backgroundColor: COLORS.uiPanel, borderWidth: 6, borderColor: "#3a2517" }}>
+            <View style={{ flex: 1, backgroundColor: scene.flash ? COLORS.uiText : COLORS.skyNight, margin: 4, alignItems: "center", justifyContent: "center" }}>
+              <PixelText size={14} color={COLORS.coinInner}>DAD'S LVL 50</PixelText>
+            </View>
+          </View>
+          <View style={{ width: 200, height: 8, backgroundColor: "#3a2517", marginLeft: -10 }} />
+        </View>
+      ) : null}
+
+      {/* Family lineup */}
+      {scene.showFamily ? (
+        <View style={{ position: "absolute", bottom: 100, left: 40, flexDirection: "row", alignItems: "flex-end" }}>
+          <View style={{ marginHorizontal: 6 }}><PixelSprite sprite={DAD_IDLE} pixelSize={2} /></View>
+          <View style={{ marginHorizontal: 6 }}><PixelSprite sprite={MUM_SPRITE} pixelSize={2} /></View>
+          <View style={{ marginHorizontal: 6 }}><PixelSprite sprite={TESH_SPRITE} pixelSize={2} /></View>
+          <View style={{ marginHorizontal: 6 }}><PixelSprite sprite={JD_SPRITE} pixelSize={2} /></View>
+        </View>
+      ) : null}
+
+      {/* Grasshopper */}
+      {scene.showHopper ? (
+        <View style={{ position: "absolute", top: height * 0.2, left: width / 2 - 60 }}>
+          <PixelSprite sprite={GRASSHOPPER} pixelSize={6} />
+        </View>
+      ) : null}
+
+      {/* Dialog box */}
+      <View style={styles.dialog}>
+        {scene.speaker ? (
+          <View style={[styles.speakerTag, { backgroundColor: scene.color ?? COLORS.uiAccent }]}>
+            <PixelText size={11}>{scene.speaker}</PixelText>
+          </View>
+        ) : null}
+        <View style={{ padding: 12 }}>
+          <PixelText size={13}>{scene.text}</PixelText>
+          <View style={{ alignItems: "flex-end", marginTop: 6 }}>
+            <PixelText size={9} color={COLORS.uiTextDim}>TAP TO CONTINUE ({i + 1}/{SCRIPT.length})</PixelText>
+          </View>
+        </View>
+      </View>
+
+      <Pressable onPress={onDone} style={styles.skipBtn} testID="btn-skip-intro">
+        <PixelText size={10}>SKIP ▶</PixelText>
+      </Pressable>
+    </Pressable>
+  );
+}
+
+// Ending cutscene shown after level 10 completion
+export function EndingCutscene({ onDone }: { onDone: () => void }) {
+  const { width, height } = Dimensions.get("window");
+  const [phase, setPhase] = useState(0);
+
+  useEffect(() => {
+    if (phase < 4) {
+      const t = setTimeout(() => setPhase(phase + 1), phase === 0 ? 2000 : 2500);
+      return () => clearTimeout(t);
+    }
+  }, [phase]);
+
+  return (
+    <View style={styles.container}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: COLORS.skyDusk }]} />
+      <View style={{ position: "absolute", top: height * 0.4, left: 0, right: 0, bottom: 0, backgroundColor: "#ffd6a5" }} />
+
+      {/* TV */}
+      <View style={{ position: "absolute", left: width / 2 - 100, top: height * 0.25 }}>
+        <View style={{ width: 200, height: 140, backgroundColor: COLORS.uiPanel, borderWidth: 6, borderColor: "#3a2517" }}>
+          <View style={{ flex: 1, backgroundColor: phase < 2 ? "#000" : COLORS.skyNight, margin: 4, alignItems: "center", justifyContent: "center" }}>
+            {phase >= 2 ? <PixelText size={14} color={COLORS.coinInner}>LEVEL 50</PixelText> : null}
+            {phase >= 2 ? <PixelText size={11} color={COLORS.uiText}>COMPLETE</PixelText> : null}
+            {phase >= 3 ? (
+              <View style={{ marginTop: 6, alignItems: "center" }}>
+                <PixelText size={9} color={COLORS.coinInner}>HAPPY 50TH</PixelText>
+                <PixelText size={9} color={COLORS.coinInner}>DAD!</PixelText>
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <View style={{ width: 220, height: 8, backgroundColor: "#3a2517", marginLeft: -10 }} />
+      </View>
+
+      {/* Family - all celebrating */}
+      <View style={{ position: "absolute", bottom: 80, left: 40, flexDirection: "row", alignItems: "flex-end" }}>
+        {[DAD_IDLE, MUM_SPRITE, TESH_SPRITE, JD_SPRITE].map((s, i) => (
+          <View key={i} style={{ marginHorizontal: 6, transform: [{ translateY: phase >= 3 ? Math.sin((phase + i) * 2) * 6 : 0 }] }}>
+            <PixelSprite sprite={s} pixelSize={2} />
+          </View>
+        ))}
+      </View>
+
+      {/* Coin shower */}
+      {phase >= 3 ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {Array.from({ length: 12 }).map((_, i) => (
+            <View
+              key={i}
+              style={{
+                position: "absolute",
+                left: (i * 87) % width,
+                top: (Date.now() / 6 + i * 40) % height,
+              }}
+            >
+              <PixelSprite sprite={COIN} pixelSize={2} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={styles.dialog}>
+        <View style={{ padding: 12, alignItems: "center" }}>
+          {phase === 0 && <PixelText size={13}>Dad and the family return to the living room. The TV turns off...</PixelText>}
+          {phase === 1 && <PixelText size={13}>Then, the TV turns back on...</PixelText>}
+          {phase === 2 && <PixelText size={14} color={COLORS.coinInner}>LEVEL 50 COMPLETE</PixelText>}
+          {phase === 3 && <PixelText size={16} color={COLORS.coinInner}>HAPPY 50TH BIRTHDAY DAD!</PixelText>}
+          {phase >= 4 && (
+            <View style={{ alignItems: "center" }}>
+              <PixelText size={12}>You defeated the Time Keeper.</PixelText>
+              <PixelText size={12} color={COLORS.uiTextDim}>Tap below to view all your memories.</PixelText>
+              <View style={{ marginTop: 10 }}>
+                <RetroButton testID="btn-view-memories" label="VIEW MEMORIES" onPress={onDone} color={COLORS.uiAccent} />
+              </View>
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.uiBg },
+  dialog: {
+    position: "absolute",
+    left: 40,
+    right: 40,
+    bottom: 20,
+    backgroundColor: COLORS.uiPanel,
+    borderWidth: 3,
+    borderColor: COLORS.uiBorder,
+    minHeight: 80,
+  },
+  speakerTag: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginLeft: -3,
+    marginTop: -3,
+    borderWidth: 2,
+    borderColor: COLORS.uiText,
+  },
+  skipBtn: {
+    position: "absolute",
+    top: 14,
+    right: 14,
+    backgroundColor: COLORS.uiPanel,
+    borderWidth: 2,
+    borderColor: COLORS.uiText,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+});

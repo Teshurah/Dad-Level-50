@@ -1,0 +1,51 @@
+{
+  "summary": "Frontend-only smoke test of Dad's Level 50 retro pixel-art game at 844x390 landscape. Main menu, navigation, intro cutscene, and Level 1 rendering verified. Full level playthrough (coin+portal) not verified due to physics-loop reliance on real timing under Playwright; controls, coin, portal all confirmed present in DOM.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MainMenu / navigation", "issue": "After navigating How-To-Play -> BACK, two DOM elements have data-testid=\"main-menu\" (previous screen not unmounted by expo-router on web). Functional back-nav works, but breaks strict testID uniqueness for automation.", "testID": "main-menu", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "MainMenu", "issues": ["Landscape layout, family sprites, grasshopper, title, 0/10 badge and all buttons render correctly at 844x390."]}
+    ],
+    "react_native_issues": [
+      {"component": "PixelText", "issue": "Console warning: 'textShadow*' style props are deprecated. Use 'textShadow'. Cosmetic RN-Web deprecation."}
+    ]
+  },
+  "verified_flows": [
+    "Main menu loads with title DAD'S LEVEL 50, family sprites, grasshopper, and menu-memory-count = 0/10.",
+    "btn-start-game, btn-memories, btn-how-to-play visible with correct testIDs.",
+    "btn-how-to-play navigates to how-to-play-screen; btn-back-menu returns to main-menu.",
+    "btn-start-game triggers intro-cutscene; btn-skip-intro skips into Level 1.",
+    "Level 1 renders TouchControls (control-left, control-right, control-jump, control-action), btn-exit-level, and memory-coin in the DOM.",
+    "Reset progress button on memories screen executes without errors."
+  ],
+  "not_fully_verified": [
+    "Actual coin pickup + portal reach in Level 1 (physics-driven; long-hold onPressIn via mouse.down held state through Playwright frame-clock is unreliable — coin remained in DOM after ~10s hold).",
+    "Level 1 -> NEXT LEVEL -> Level 2 progression and AsyncStorage persistence of 1/10.",
+    "Level 3 racing (lap-counter), Level 5 fight (enemy-hp-bar), Level 10 3-phase boss — not exercised.",
+    "Memory-card detail panel unlock after collecting a real coin."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Manually (or via a deterministic dev-cheat) verify Level 1 coin+portal completion, level-complete-screen, btn-next-level, and AsyncStorage persistence (menu badge becomes 1/10).",
+    "Optionally add a hidden test-only 'skip to portal' or accept a query param like ?debugComplete=1 in game.tsx to make E2E level completion testable deterministically.",
+    "Investigate duplicate data-testid=\"main-menu\" after back-navigation on web (expo-router may keep prior screen mounted). Not user-facing but affects automation.",
+    "Update PixelText to use non-deprecated textShadow style prop to silence RN-Web warning."
+  ],
+  "critical_code_review_comments": [
+    "game.tsx onLevelComplete calls collectMemory(level) before advancing — good, AsyncStorage write is awaited.",
+    "PlatformerLevel.tsx uses requestAnimationFrame + refs for physics — correct pattern; state ticks force UI redraw.",
+    "TouchControls uses onPressIn/onPressOut for left/right (hold-to-move) and onPress for jump/action — correct.",
+    "MEMORIES data uses [ADD FAMILY MEMORY HERE] placeholders as required.",
+    "Landscape orientation is locked via expo-screen-orientation on every screen."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only)", "frontend": "~80% (all navigation & rendering flows pass; gameplay completion not fully E2E-verified)"},
+  "seed_data_creation": "None.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Physics-based level completion is hard to E2E via Playwright mouse.down hold. Prefer either (a) adding a testing hatch to auto-complete a level, or (b) driving the game refs directly via page.evaluate. Duplicate main-menu testID after back-nav — filter with .first or scope by visibility.",
+  "rca_of_issue": "No critical bugs found. Main-menu duplicate testID after back-nav is caused by expo-router-web retaining previous route element; not a functional defect."
+}
