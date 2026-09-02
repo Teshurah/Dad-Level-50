@@ -47,7 +47,7 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
   const lastAtk = useRef(0);
 
   // boss
-  const boss = useRef({ x: sw / 2 - bossW / 2, y: 80, vx: 0, vy: 0, dashT: 0 });
+  const boss = useRef({ x: sw / 2 - bossW / 2, y: level === 10 ? -bossH - 40 : 80, vx: 0, vy: 0, dashT: 0 });
   const bossHP = useRef(maxHP);
   const bossFlash = useRef(0);
   const projectiles = useRef<{ x: number; y: number; vx: number; vy: number }[]>([]);
@@ -66,6 +66,8 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
   const orbsCollectedRef = useRef(0);
   const [won, setWon] = useState(false);
   const wonRef = useRef(false);
+  const intro = useRef({ active: level === 10, t: 0, landed: false });
+  const shake = useRef(0);
   const [hasHiccup, setHasHiccup] = useState(false);
   const hiccupCd = useRef(0);
   const hh = useRef<{ active: boolean; x: number; y: number } | null>(null);
@@ -92,11 +94,15 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
   }
 
   useEffect(() => {
-    showDialog(
-      isBoss
-        ? { speaker: "TIME KEEPER", text: "So you've come, Player 1. Fifty years of memories... prove they made you strong!", color: COLORS.grassHopper }
-        : { speaker: "JD", text: "THE ARCADE MACHINE IS ALIVE?! Nope. NOPE. Dad — get close and PUNCH IT!!", color: COLORS.jdShirt }
-    );
+    if (isBoss) {
+      const t = setTimeout(
+        () =>
+          showDialog({ speaker: "TIME KEEPER", text: "So you've come, Player 1. Fifty years of memories... prove they made you strong!", color: COLORS.grassHopper }),
+        2600
+      );
+      return () => clearTimeout(t);
+    }
+    showDialog({ speaker: "JD", text: "THE ARCADE MACHINE IS ALIVE?! Nope. NOPE. Dad — get close and PUNCH IT!!", color: COLORS.jdShirt });
   }, []); // eslint-disable-line
 
   function damagePlayer() {
@@ -138,7 +144,26 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
       const bcy = boss.current.y + bossH / 2;
       const ph = phaseRef.current;
 
-      if (!wonRef.current) {
+      // ---- dramatic entrance (Level 10)
+      if (intro.current.active) {
+        intro.current.t += dt;
+        if (!intro.current.landed) {
+          // the Time Keeper crashes down from the darkness
+          const target = 80;
+          boss.current.y += (900 + intro.current.t * 1800) * dt;
+          if (boss.current.y >= target) {
+            boss.current.y = target;
+            intro.current.landed = true;
+            shake.current = 0.7;
+            rings.current.push({ x: boss.current.x + bossW / 2, y: boss.current.y + bossH / 2, r: 20 });
+            playSfx("hit");
+          }
+        }
+        if (intro.current.t > 2.6) intro.current.active = false;
+      }
+      if (shake.current > 0) shake.current = Math.max(0, shake.current - dt);
+
+      if (!wonRef.current && !intro.current.active) {
         // ---- boss AI
         if (isBoss && ph === 2) {
           // teleport phase: hop around dropping memory orbs
@@ -344,13 +369,21 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
   }
 
   const companionsLine = [
-    { who: "mum" as const, x: M + 10 },
-    { who: "tesh" as const, x: M + 56 },
-    { who: "jd" as const, x: M + 100 },
+    { who: "mum" as const, x: 175 },
+    { who: "tesh" as const, x: 218 },
+    { who: "jd" as const, x: 264 },
   ];
 
   return (
-    <View style={[styles.container, { backgroundColor: floorBase }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: floorBase },
+        shake.current > 0
+          ? { transform: [{ translateX: Math.sin(tick * 2.1) * shake.current * 9 }, { translateY: Math.cos(tick * 1.7) * shake.current * 7 }] }
+          : null,
+      ]}
+    >
       {isBoss ? (
         <Image source={WORLD.caveBg} style={[StyleSheet.absoluteFillObject as any, { width: sw, height: sh }]} resizeMode="cover" />
       ) : (
@@ -459,6 +492,13 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
       ) : null}
 
       <HUD memoryCount={won ? 1 : 0} level={level} health={playerHP} />
+
+      {isBoss && intro.current.active && intro.current.landed ? (
+        <View style={{ position: "absolute", top: "34%", left: 0, right: 0, alignItems: "center", zIndex: 55 }} testID="boss-intro-banner">
+          <PixelText size={26} color={COLORS.uiDanger}>THE TIME KEEPER</PixelText>
+          <PixelText size={11} color={COLORS.uiTextDim} style={{ marginTop: 6 }}>KEEPER OF 50 YEARS</PixelText>
+        </View>
+      ) : null}
 
       {won ? (
         <View style={styles.wonOverlay}>

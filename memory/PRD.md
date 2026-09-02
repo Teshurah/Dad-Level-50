@@ -28,7 +28,7 @@ The player controls Dad (free 4-direction movement, slightly-angled overhead vie
 7. Treasure Island — beach, coin hidden in chest (INT to open)
 8. Time World — maze with 45s countdown timer
 9. "Lost Memories" — biome mash-up remix with enemies
-10. Boss arena vs. **The Time Keeper (grasshopper)** — 3 phases: chase+rings / memory-orb collection (invulnerable) / frenzy
+10. Boss arena vs. **The Time Keeper (grasshopper)** — dramatic entrance (crashes down, screen shake, shockwave, 'THE TIME KEEPER' title card) then 3 phases: chase+rings / memory-orb collection (invulnerable) / frenzy
 
 ## Characters (per family specs)
 - **Dad (Player)** — broad sprite, black shirt, black cargo pants w/ pocket detail, short dark hair, grey beard, hands clasped idle
@@ -62,7 +62,7 @@ Personal photos/messages meant to be filled in later via code edits (`/app/front
 - No copyrighted assets — all sprites drawn as color blocks
 
 ## Art & Audio
-- Characters: sprite frames generated DIRECTLY from the user's uploaded family art (assets/charframes/*.png): re-sampled to a strict 40px pixel grid, sliced into head/arms/legs layers for true walk animation (legs alternate, arms swing, head bob), generated back view for walking up, idle breathing frame. 4-direction movement (down/up/side+flip). Previous approach (kept for reference, unused) (not the raw images — user wants real animation). src/game/characters.ts generator + CharacterSprite.tsx: side-view walk cycle (legs step, arms swing, hair sways), front view idle (blink, Tesh head-tilt, Dad clasped hands, Mum crossed arms). Outfits per reference: Dad black tee/cargo/grey sneakers, Tesh black top + blue jeans, Mum white patterned dress, JD plaid.
+- Characters: sprite frames generated DIRECTLY from the user's uploaded family art (assets/charframes/*.png): re-sampled to a strict 40px pixel grid, sliced into head/arms/legs layers for true walk animation (legs alternate, arms swing, head bob), generated back view for walking up, idle breathing frame. 4-direction movement (down/up/side+flip). STYLE: clean 1px dark outline, 14-colour quantized palette per sprite (r/PixelArt clean character-sheet look). Heights: Dad tallest (86px), Tesh=JD (78px), Mum short (70px) (not the raw images — user wants real animation). src/game/characters.ts generator + CharacterSprite.tsx: side-view walk cycle (legs step, arms swing, hair sways), front view idle (blink, Tesh head-tilt, Dad clasped hands, Mum crossed arms). Outfits per reference: Dad black tee/cargo/grey sneakers, Tesh black top + blue jeans, Mum white patterned dress, JD plaid.
 - Villain: user-provided grasshopper image (assets/world/villain.png) — menu, intro cutscene, L10 boss
 - Minions: 3 grasshopper minions split from user image — replace slimes as small enemies
 - Backgrounds: painted rooms/scenes from user images — LOUNGE (Level 1 + intro cutscene backdrop), KITCHEN (Level 2), forest (Level 4), cave arena (Level 10 boss). Painted rooms use invisible collision walls matched to the furniture; exit = painted door at the bottom (glows when coin collected)
