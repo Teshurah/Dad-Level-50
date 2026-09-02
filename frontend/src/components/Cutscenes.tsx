@@ -60,6 +60,9 @@ export function IntroCutscene({ onDone }: { onDone: () => void }) {
       ) : null}
 
       {/* Family lineup */}
+      {i <= 1 ? (
+        <Image source={WORLD.loungeBg} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, width: width, height: height, opacity: 0.55 }} resizeMode="cover" />
+      ) : null}
       {scene.showFamily ? (
         <View style={{ position: "absolute", bottom: 100, left: 40, flexDirection: "row", alignItems: "flex-end" }}>
           <View style={{ marginHorizontal: 6 }}><CharacterSprite who="dad" scale={1.15} /></View>
@@ -176,7 +179,7 @@ export function EndingCutscene({ onDone }: { onDone: () => void }) {
 
       {/* Coin shower */}
       {phase >= 3 ? (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View style={[StyleSheet.absoluteFill, { pointerEvents: "none" as const }]}>
           {Array.from({ length: 12 }).map((_, i) => (
             <View
               key={i}

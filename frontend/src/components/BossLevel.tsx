@@ -3,7 +3,7 @@ import { View, Image, StyleSheet, Pressable, Dimensions } from "react-native";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
 import { PixelSprite, ARCADE_BOSS, COIN } from "../game/sprites";
-import { CharacterSprite, CHAR_SIZES } from "./CharacterSprite";
+import { CharacterSprite, CHAR_SIZES, CharDir } from "./CharacterSprite";
 import { GameControls } from "./Controls";
 import { HUD, DialogBubble, SpeechBubble } from "./HUD";
 import { playSfx } from "../game/audio";
@@ -39,6 +39,7 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
   // player
   const pos = useRef({ x: sw / 2 - dadW / 2, y: sh - 150 });
   const flipRef = useRef(false);
+  const dirRef = useRef<CharDir>("up");
   const movingRef = useRef(false);
   const animT = useRef(0);
   const joyRef = useRef({ x: 0, y: 0 });
@@ -122,7 +123,12 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
         pos.current.y += (v.y / (mag || 1)) * SPEED * dt * mag;
         pos.current.x = Math.max(M, Math.min(sw - M - dadW, pos.current.x));
         pos.current.y = Math.max(M + 40, Math.min(sh - M - CHAR_H, pos.current.y));
-        if (Math.abs(v.x) > 0.15) flipRef.current = v.x < 0;
+        if (Math.abs(v.x) > Math.abs(v.y)) {
+          dirRef.current = "side";
+          flipRef.current = v.x < 0;
+        } else {
+          dirRef.current = v.y < 0 ? "up" : "down";
+        }
         animT.current += dt;
       }
 
@@ -384,8 +390,8 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
       {rings.current.map((r, i) => (
         <View
           key={`r${i}`}
-          pointerEvents="none"
           style={{
+            pointerEvents: "none",
             position: "absolute",
             left: r.x - r.r,
             top: r.y - r.r,
@@ -431,7 +437,7 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
       {/* Player */}
       <View style={{ position: "absolute", left: pos.current.x, top: pos.current.y }} testID="player-dad">
         <View style={{ position: "absolute", left: 2, top: CHAR_H - 5, width: dadW - 4, height: 8, backgroundColor: "rgba(0,0,0,0.28)", borderRadius: 4 }} />
-        <CharacterSprite who="dad" moving={movingRef.current} tick={tick} flip={flipRef.current} />
+        <CharacterSprite who="dad" moving={movingRef.current} tick={tick} flip={flipRef.current} dir={dirRef.current} />
       </View>
 
       {/* Boss HP bar */}
@@ -449,7 +455,7 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
 
       {/* Damage flash */}
       {Date.now() - lastHit.current < 250 ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(230,57,70,0.35)" }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(230,57,70,0.35)", pointerEvents: "none" as const }]} />
       ) : null}
 
       <HUD memoryCount={won ? 1 : 0} level={level} health={playerHP} />

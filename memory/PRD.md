@@ -62,10 +62,10 @@ Personal photos/messages meant to be filled in later via code edits (`/app/front
 - No copyrighted assets — all sprites drawn as color blocks
 
 ## Art & Audio
-- Characters: programmatic detailed pixel sprites MODELLED ON the user's reference images (not the raw images — user wants real animation). src/game/characters.ts generator + CharacterSprite.tsx: side-view walk cycle (legs step, arms swing, hair sways), front view idle (blink, Tesh head-tilt, Dad clasped hands, Mum crossed arms). Outfits per reference: Dad black tee/cargo/grey sneakers, Tesh black top + blue jeans, Mum white patterned dress, JD plaid.
+- Characters: sprite frames generated DIRECTLY from the user's uploaded family art (assets/charframes/*.png): re-sampled to a strict 40px pixel grid, sliced into head/arms/legs layers for true walk animation (legs alternate, arms swing, head bob), generated back view for walking up, idle breathing frame. 4-direction movement (down/up/side+flip). Previous approach (kept for reference, unused) (not the raw images — user wants real animation). src/game/characters.ts generator + CharacterSprite.tsx: side-view walk cycle (legs step, arms swing, hair sways), front view idle (blink, Tesh head-tilt, Dad clasped hands, Mum crossed arms). Outfits per reference: Dad black tee/cargo/grey sneakers, Tesh black top + blue jeans, Mum white patterned dress, JD plaid.
 - Villain: user-provided grasshopper image (assets/world/villain.png) — menu, intro cutscene, L10 boss
 - Minions: 3 grasshopper minions split from user image — replace slimes as small enemies
-- Backgrounds: painted forest (Level 4) and cave arena (Level 10 boss) from user images
+- Backgrounds: painted rooms/scenes from user images — LOUNGE (Level 1 + intro cutscene backdrop), KITCHEN (Level 2), forest (Level 4), cave arena (Level 10 boss). Painted rooms use invisible collision walls matched to the furniture; exit = painted door at the bottom (glows when coin collected)
 - Hiccup the hedgehog (user's pet): met in the forest at the end of Level 4; from Level 5 the HOG button sends him rolling into enemies (kills minion / 2 dmg + knockback on boss), 20s cooldown
 - Chiptune audio: generated WAV loops (main + boss) & SFX (coin, dialog, hit, victory) via expo-audio; mute toggle on menu (persisted)
 

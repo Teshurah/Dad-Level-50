@@ -9,12 +9,14 @@ export function PixelText({
   color = COLORS.uiText,
   style,
   testID,
+  shadow = true,
 }: {
   children: React.ReactNode;
   size?: number;
   color?: string;
   style?: any;
   testID?: string;
+  shadow?: boolean;
 }) {
   return (
     <Text
@@ -23,13 +25,11 @@ export function PixelText({
         {
           color,
           fontSize: size,
-          fontWeight: "900",
+          fontWeight: "900" as const,
           letterSpacing: 2,
-          textTransform: "uppercase",
-          textShadowColor: "#000",
-          textShadowOffset: { width: 2, height: 2 },
-          textShadowRadius: 0,
+          textTransform: "uppercase" as const,
         },
+        shadow ? { textShadow: "2px 2px 0px #000" } : null,
         style,
       ]}
     >

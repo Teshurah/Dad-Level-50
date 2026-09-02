@@ -67,7 +67,7 @@ export interface AdventureConfig {
   enemies: EnemyDef[];
   hopperCameo?: { x: number; y: number };
   timeLimit?: number;
-  bg?: "forest";
+  bg?: "forest" | "lounge" | "kitchen";
   hiccup?: { x: number; y: number };
 }
 
@@ -90,95 +90,84 @@ function perimeter(w: number, h: number, gap?: { x: number; size: number }): Rec
 const HOPPER = COLORS.grassHopper;
 
 export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
-  // ---------- LEVEL 1: THE BIRTHDAY LIVING ROOM ----------
+  // ---------- LEVEL 1: THE LOUNGE (painted room) ----------
   1: {
-    name: "THE LIVING ROOM",
-    worldW: 960,
-    worldH: 640,
-    floorBase: "#9c6b3f",
-    floorAlt: "#8a5a33",
-    tile: 64,
-    wallColor: "#5a3a24",
-    wallTop: "#7a5236",
-    walls: perimeter(960, 640, { x: 440, size: 80 }),
-    furniture: [
-      { type: "rug", x: 330, y: 230 },
-      { type: "banner", x: 340, y: 32 },
-      { type: "window", x: 120, y: 30 },
-      { type: "window", x: 760, y: 30 },
-      { type: "tv", x: 300, y: 64 },
-      { type: "console", x: 326, y: 130 },
-      { type: "couch", x: 282, y: 480 },
-      { type: "coffeeTable", x: 430, y: 330 },
-      { type: "present", x: 700, y: 120, variant: 0 },
-      { type: "present", x: 740, y: 156, variant: 1 },
-      { type: "present", x: 700, y: 190, variant: 2 },
-      { type: "balloon", x: 60, y: 60 },
-      { type: "balloon", x: 890, y: 60, variant: 1 },
-      { type: "balloon", x: 660, y: 90, variant: 2 },
-      { type: "plant", x: 50, y: 520 },
-      { type: "plant", x: 870, y: 520 },
-      { type: "bookshelf", x: 860, y: 220 },
+    name: "THE LOUNGE",
+    worldW: 1000,
+    worldH: 800,
+    bg: "lounge",
+    floorBase: "#0a0a0a",
+    floorAlt: "#0a0a0a",
+    tile: 100,
+    wallColor: "#000",
+    wallTop: "#000",
+    walls: [
+      { x: 0, y: 0, w: 1000, h: 95 },
+      { x: 0, y: 745, w: 560, h: 55 },
+      { x: 695, y: 745, w: 305, h: 55 },
+      { x: 0, y: 0, w: 60, h: 800 },
+      { x: 935, y: 0, w: 65, h: 800 },
+      { x: 95, y: 170, w: 430, h: 130 }, // couch top bar
+      { x: 95, y: 170, w: 160, h: 420 }, // couch left arm
+      { x: 585, y: 100, w: 180, h: 170 }, // TV corner
+      { x: 770, y: 100, w: 160, h: 230 }, // alcove shelf
+      { x: 390, y: 380, w: 180, h: 120 }, // coffee table
     ],
+    furniture: [],
     npcs: [
-      { who: "mum", x: 330, y: 400, wander: 36, dialog: "Happy birthday, Indren! Wait... why is the TV glowing? Stay calm — there must be a logical way out." },
-      { who: "tesh", x: 790, y: 300, wander: 36, dialog: "Dad. DAD. We are INSIDE a video game! This is the coolest thing that's ever happened to us. GRAB THAT COIN!" },
-      { who: "jd", x: 680, y: 250, wander: 44, dialog: "Ugh, we got sucked into a game... wait. WAIT. Is that a REAL Memory Coin by the table?! OKAY FREAKING OUT A LITTLE." },
+      { who: "mum", x: 620, y: 430, wander: 40, dialog: "Happy birthday, Indren! Wait... why is the TV glowing? Stay calm — there must be a logical way out." },
+      { who: "tesh", x: 800, y: 470, wander: 40, dialog: "Dad. DAD. We are INSIDE a video game! This is the coolest thing that's ever happened to us. GRAB THAT COIN!" },
+      { who: "jd", x: 330, y: 560, wander: 50, dialog: "Ugh, we got sucked into a game... wait. WAIT. Is that a REAL Memory Coin?! OKAY FREAKING OUT A LITTLE." },
     ],
-    playerStart: { x: 470, y: 420 },
-    coin: { x: 545, y: 345 },
-    exit: { x: 444, y: 0, w: 72, h: 34 },
+    playerStart: { x: 490, y: 560 },
+    coin: { x: 630, y: 300 },
+    exit: { x: 570, y: 730, w: 115, h: 66 },
     exitStyle: "door",
     triggers: [
-      { x: 380, y: 340, w: 200, h: 160, speaker: "TIME KEEPER", text: "Welcome, PLAYER 1. Collect the Memory Coin, then step through the door...", color: HOPPER },
-      { x: 260, y: 60, w: 180, h: 120, speaker: "JD", text: "Uh, the TV is showing OUR living room?! Nope. NOPE. ...okay fine, I HAVE to see this.", who: "jd", goTo: { x: 250, y: 130 } },
+      { x: 360, y: 420, w: 260, h: 200, speaker: "TIME KEEPER", text: "Welcome, PLAYER 1. Collect the Memory Coin, then step through the door...", color: HOPPER },
+      { x: 540, y: 290, w: 220, h: 150, speaker: "JD", text: "Uh, the TV is showing OUR lounge?! Nope. NOPE. ...okay fine, I HAVE to see this.", who: "jd", goTo: { x: 600, y: 320 } },
     ],
     enemies: [],
-    hopperCameo: { x: 60, y: 300 },
+    hopperCameo: { x: 140, y: 640 },
   },
 
-  // ---------- LEVEL 2: HOME SWEET HOME ----------
+  // ---------- LEVEL 2: THE KITCHEN (painted room) ----------
   2: {
-    name: "HOME SWEET HOME",
-    worldW: 1240,
-    worldH: 760,
-    floorBase: "#9c6b3f",
-    floorAlt: "#8a5a33",
-    tile: 64,
-    wallColor: "#5a3a24",
-    wallTop: "#7a5236",
+    name: "THE KITCHEN",
+    worldW: 1000,
+    worldH: 800,
+    bg: "kitchen",
+    floorBase: "#0a0a0a",
+    floorAlt: "#0a0a0a",
+    tile: 100,
+    wallColor: "#000",
+    wallTop: "#000",
     walls: [
-      ...perimeter(1240, 760),
-      { x: 610, y: WALL, w: 26, h: 300 },
-      { x: 610, y: 460, w: 26, h: 300 - WALL + 26 },
+      { x: 0, y: 0, w: 1000, h: 95 },
+      { x: 0, y: 745, w: 560, h: 55 },
+      { x: 695, y: 745, w: 305, h: 55 },
+      { x: 0, y: 0, w: 60, h: 800 },
+      { x: 935, y: 0, w: 65, h: 800 },
+      { x: 150, y: 95, w: 600, h: 160 }, // top counters / fridge / sink
+      { x: 680, y: 130, w: 255, h: 230 }, // right cabinets + diagonal counter
+      { x: 790, y: 390, w: 145, h: 240 }, // bottom-right fridge
+      { x: 380, y: 380, w: 250, h: 260 }, // dining table
+      { x: 90, y: 350, w: 145, h: 300 }, // towel rack
     ],
-    furniture: [
-      { type: "window", x: 200, y: 30 },
-      { type: "window", x: 900, y: 30 },
-      { type: "fridge", x: 60, y: 60 },
-      { type: "kitchenTable", x: 220, y: 300 },
-      { type: "plant", x: 540, y: 620 },
-      { type: "couch", x: 120, y: 560 },
-      { type: "tv", x: 140, y: 430 },
-      { type: "bed", x: 1080, y: 80 },
-      { type: "rug", x: 750, y: 300 },
-      { type: "bookshelf", x: 700, y: 60 },
-      { type: "photo", x: 900, y: 60, variant: 0 },
-      { type: "plant", x: 1140, y: 620 },
-    ],
+    furniture: [],
     npcs: [
-      { who: "mum", x: 260, y: 180, dialog: "This kitchen needs a good clean, Indren. Even in pixel form." },
-      { who: "tesh", x: 330, y: 480, dialog: "A whole explorable house level based on OUR house? The devs of this game are geniuses." },
-      { who: "jd", x: 430, y: 250, dialog: "Digital snacks taste like NOTHING. This game is broken and I'm literally starving." },
+      { who: "mum", x: 280, y: 560, dialog: "This kitchen needs a good clean, Indren. Even in pixel form." },
+      { who: "tesh", x: 650, y: 540, dialog: "A whole explorable house level based on OUR house? The devs of this game are geniuses." },
+      { who: "jd", x: 300, y: 300, dialog: "Digital snacks taste like NOTHING. This game is broken and I'm literally starving." },
     ],
-    playerStart: { x: 120, y: 200 },
-    coin: { x: 1120, y: 250 },
-    exit: { x: 1150, y: 700, w: 64, h: 40 },
-    exitStyle: "portal",
+    playerStart: { x: 500, y: 690 },
+    coin: { x: 750, y: 665 },
+    exit: { x: 570, y: 730, w: 115, h: 66 },
+    exitStyle: "door",
     triggers: [
-      { x: 60, y: 60, w: 200, h: 200, speaker: "TESH", text: "Our house got the pixel treatment! Okay, this game's art style is actually AMAZING.", who: "tesh" },
-      { x: 200, y: 260, w: 220, h: 160, speaker: "JD", text: "I'm checking the fridge. If this game has no snacks I'm going home. I don't care HOW.", who: "jd", goTo: { x: 120, y: 90 } },
-      { x: 700, y: 100, w: 300, h: 250, speaker: "MUM", text: "The coin must be in the bedroom, Indren. I'll check near the bed!", who: "mum", goTo: { x: 990, y: 140 } },
+      { x: 330, y: 540, w: 260, h: 190, speaker: "TESH", text: "Our kitchen got the pixel treatment! Okay, this game's art style is actually AMAZING.", who: "tesh" },
+      { x: 240, y: 260, w: 260, h: 200, speaker: "JD", text: "I'm checking the fridge. If this game has no snacks I'm going home. I don't care HOW.", who: "jd", goTo: { x: 715, y: 430 } },
+      { x: 620, y: 400, w: 280, h: 220, speaker: "MUM", text: "I saw something glinting by the fridge, Indren! The Memory Coin must be there!", who: "mum", goTo: { x: 700, y: 620 } },
     ],
     enemies: [],
   },

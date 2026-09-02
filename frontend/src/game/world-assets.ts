@@ -8,6 +8,8 @@ export const WORLD = {
     require("../../assets/world/minion3.png"),
   ],
   forestBg: require("../../assets/world/forest_bg.png"),
+  loungeBg: require("../../assets/world/lounge_bg.png"),
+  kitchenBg: require("../../assets/world/kitchen_bg.png"),
   caveBg: require("../../assets/world/cave_bg.png"),
 };
 

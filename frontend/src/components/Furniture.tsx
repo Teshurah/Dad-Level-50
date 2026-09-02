@@ -92,7 +92,7 @@ export function Furniture({
 }) {
   const { w, h } = FURN[type];
   return (
-    <View style={{ position: "absolute", left: x, top: y, width: w, height: h }} pointerEvents="none">
+    <View style={{ position: "absolute", left: x, top: y, width: w, height: h, pointerEvents: "none" }}>
       {type !== "rug" && type !== "banner" && type !== "window" && type !== "photo" && type !== "clockDecal" ? (
         <Shadow w={w} h={h} />
       ) : null}

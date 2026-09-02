@@ -121,6 +121,13 @@ export default function MainMenu() {
           />
         ) : null}
         <RetroButton
+          testID="btn-level-select"
+          label="LEVEL SELECT"
+          onPress={() => router.push("/levels")}
+          width={230}
+          color={COLORS.uiAccent}
+        />
+        <RetroButton
           testID="btn-memories"
           label="MEMORIES"
           onPress={() => router.push("/memories")}
@@ -171,8 +178,12 @@ const styles = StyleSheet.create({
   },
   menuBtns: {
     position: "absolute",
-    right: 50,
-    top: "40%",
-    alignItems: "flex-end",
+    right: 40,
+    top: "18%",
+    width: 480,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    columnGap: 10,
   },
 });

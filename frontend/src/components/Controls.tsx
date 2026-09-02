@@ -59,7 +59,7 @@ export function GameControls({ moveRef, buttons = [] }: GameControlsProps) {
   }
 
   return (
-    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: "box-none" as const }]}>
       {/* Joystick */}
       <View style={styles.joyWrap} {...pan.panHandlers} testID="joystick">
         <View style={styles.joyBase}>
@@ -86,7 +86,7 @@ export function GameControls({ moveRef, buttons = [] }: GameControlsProps) {
       </View>
 
       {/* Action buttons */}
-      <View style={styles.btnCluster} pointerEvents="box-none">
+      <View style={[styles.btnCluster, { pointerEvents: "box-none" as const }]}>
         {buttons.map((b, i) => (
           <Pressable
             key={i}

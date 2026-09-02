@@ -3,7 +3,7 @@ import { View, Image, StyleSheet, Pressable, Dimensions } from "react-native";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
 import { PixelSprite, COIN, PORTAL, SLIME } from "../game/sprites";
-import { CharacterSprite, CHAR_SIZES } from "./CharacterSprite";
+import { CharacterSprite, CHAR_SIZES, CharDir } from "./CharacterSprite";
 import { GameControls, ControlButton } from "./Controls";
 import { HUD, DialogBubble, MiniHopper, SpeechBubble } from "./HUD";
 import { Furniture, FURN } from "./Furniture";
@@ -39,6 +39,7 @@ interface NPCState {
   wanderT: number;
   stuckT: number;
   flip: boolean;
+  dir: CharDir;
   moving: boolean;
 }
 
@@ -55,6 +56,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   // ---- refs (mutated every frame)
   const pos = useRef({ x: cfg.playerStart.x, y: cfg.playerStart.y });
   const flipRef = useRef(false);
+  const dirRef = useRef<CharDir>("down");
   const movingRef = useRef(false);
   const animT = useRef(0);
   const joyRef = useRef({ x: 0, y: 0 });
@@ -72,6 +74,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
       wanderT: 1 + Math.random() * 2,
       stuckT: 0,
       flip: false,
+      dir: "down" as CharDir,
       moving: false,
     }));
   const npcs = useRef<NPCState[]>(makeNpcs());
@@ -97,6 +100,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   const [nearNpc, setNearNpc] = useState<number>(-1);
   const [nearChest, setNearChest] = useState(false);
   const [hasHiccup, setHasHiccup] = useState(false);
+  const pet = useRef({ x: cfg.playerStart.x - 44, y: cfg.playerStart.y + 30, flip: false, moving: false });
   const hiccupCd = useRef(0);
   const hiccupMet = useRef(false);
   const hh = useRef<{ active: boolean; x: number; y: number; tx: number; ty: number; target: number } | null>(null);
@@ -184,7 +188,12 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         const dy = ny * SPEED * dt;
         if (!playerCollides(pos.current.x + dx, pos.current.y)) pos.current.x += dx;
         if (!playerCollides(pos.current.x, pos.current.y + dy)) pos.current.y += dy;
-        if (Math.abs(v.x) > 0.15) flipRef.current = v.x < 0;
+        if (Math.abs(v.x) > Math.abs(v.y)) {
+          dirRef.current = "side";
+          flipRef.current = v.x < 0;
+        } else {
+          dirRef.current = v.y < 0 ? "up" : "down";
+        }
         animT.current += dt;
       }
 
@@ -213,6 +222,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
             }
             n.target = null;
             n.moving = false;
+            n.dir = "down";
           } else {
             const speed = n.gotoTarget ? NPC_WALK_SPEED : NPC_WANDER_SPEED;
             const step = Math.min(d, speed * dt);
@@ -236,7 +246,12 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
               n.stuckT = 0;
             }
             n.moving = true;
-            if (Math.abs(ddx) > 2) n.flip = ddx < 0;
+            if (Math.abs(ddx) > Math.abs(ddy)) {
+              n.dir = "side";
+              n.flip = ddx < 0;
+            } else {
+              n.dir = ddy < 0 ? "up" : "down";
+            }
           }
         }
       }
@@ -274,6 +289,23 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         }
       }
 
+      // ---- Hiccup trots beside Dad
+      {
+        const side = flipRef.current ? 1 : -1;
+        const tx = pos.current.x + side * 44;
+        const ty = pos.current.y + PLAYER_H - 34;
+        const pdx = tx - pet.current.x;
+        const pdy = ty - pet.current.y;
+        const pd = Math.hypot(pdx, pdy);
+        pet.current.moving = pd > 6;
+        if (pd > 6) {
+          const step = Math.min(pd, (pd > 160 ? 320 : 200) * dt);
+          pet.current.x += (pdx / pd) * step;
+          pet.current.y += (pdy / pd) * step;
+          if (Math.abs(pdx) > 3) pet.current.flip = pdx < 0;
+        }
+      }
+
       // ---- Hiccup rolling attack
       const roll = hh.current;
       if (roll && roll.active) {
@@ -285,6 +317,8 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
             playSfx("hit");
           }
           roll.active = false;
+          pet.current.x = roll.x;
+          pet.current.y = roll.y;
         } else {
           roll.x += ((roll.tx - roll.x) / rd) * 320 * dt;
           roll.y += ((roll.ty - roll.y) / rd) * 320 * dt;
@@ -438,7 +472,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
     if (ti < 0) return;
     hiccupCd.current = Date.now() + HICCUP_COOLDOWN_MS;
     const te = enemies.current[ti];
-    hh.current = { active: true, x: pcx, y: pcy, tx: te.x + 15, ty: te.y + 12, target: ti };
+    hh.current = { active: true, x: pet.current.x + 17, y: pet.current.y + 14, tx: te.x + 15, ty: te.y + 12, target: ti };
     playSfx("dialog");
   };
 
@@ -448,14 +482,14 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   ];
   if (cfg.enemies.length) {
     buttons.push({ label: "ATK", onPress: attack, color: COLORS.uiDanger, testID: "control-action" });
-    if (hasHiccup) {
-      buttons.push({
-        label: hiccupCdLeft > 0 ? String(hiccupCdLeft) : "HOG",
-        onPress: sendHiccup,
-        color: hiccupCdLeft > 0 ? COLORS.uiTextDim : "#c98a4b",
-        testID: "control-hiccup",
-      });
-    }
+  }
+  if (hasHiccup && cfg.enemies.length) {
+    buttons.push({
+      label: hiccupCdLeft > 0 ? String(hiccupCdLeft) : "HOG",
+      onPress: sendHiccup,
+      color: hiccupCdLeft > 0 ? COLORS.uiTextDim : "#c98a4b",
+      testID: "control-hiccup",
+    });
   }
 
   // ---- camera
@@ -507,6 +541,13 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           backgroundColor: cfg.floorBase,
         }}
       >
+        {cfg.bg === "lounge" || cfg.bg === "kitchen" ? (
+          <Image
+            source={cfg.bg === "lounge" ? WORLD.loungeBg : WORLD.kitchenBg}
+            style={{ position: "absolute", left: 0, top: 0, width: cfg.worldW, height: cfg.worldH }}
+            resizeMode="stretch"
+          />
+        ) : null}
         {cfg.bg === "forest"
           ? Array.from({ length: Math.ceil(cfg.worldW / 800) * Math.ceil(cfg.worldH / 736) }).map((_, i) => {
               const cols = Math.ceil(cfg.worldW / 800);
@@ -524,8 +565,8 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           : null}
         {tiles}
 
-        {/* Walls */}
-        {cfg.walls.map((wl, i) => (
+        {/* Walls (invisible in painted rooms — collision only) */}
+        {cfg.bg === "lounge" || cfg.bg === "kitchen" ? null : cfg.walls.map((wl, i) => (
           <View key={`w${i}`} style={{ position: "absolute", left: wl.x, top: wl.y, width: wl.w, height: wl.h, backgroundColor: cfg.wallColor }}>
             <View style={{ position: "absolute", left: 0, top: 0, width: wl.w, height: Math.min(8, wl.h), backgroundColor: cfg.wallTop }} />
           </View>
@@ -533,6 +574,25 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
 
         {/* Exit: door or portal */}
         {cfg.exitStyle === "door" ? (
+          cfg.bg === "lounge" || cfg.bg === "kitchen" ? (
+            coinTaken ? (
+              <View
+                style={{
+                  position: "absolute",
+                  left: cfg.exit.x,
+                  top: cfg.exit.y,
+                  width: cfg.exit.w,
+                  height: cfg.exit.h,
+                  backgroundColor: "rgba(199,125,255,0.35)",
+                  borderWidth: 3,
+                  borderColor: "#f0aaff",
+                }}
+                testID="exit-door"
+              />
+            ) : (
+              <View style={{ position: "absolute", left: cfg.exit.x, top: cfg.exit.y, width: 1, height: 1 }} testID="exit-door" />
+            )
+          ) : (
           <View
             style={{
               position: "absolute",
@@ -550,6 +610,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           >
             <View style={{ width: 8, height: 8, backgroundColor: coinTaken ? "#fef9ef" : "#a97142", borderRadius: 4 }} />
           </View>
+          )
         ) : (
           <View style={{ position: "absolute", left: cfg.exit.x, top: cfg.exit.y, opacity: coinTaken ? 1 : 0.35 }} testID="exit-portal">
             <PixelSprite sprite={PORTAL} pixelSize={4} />
@@ -592,11 +653,31 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           ) : null
         )}
 
-        {/* Hiccup waiting in the forest */}
-        {cfg.hiccup ? (
+        {/* Hiccup waiting in the forest (before he joins the family) */}
+        {cfg.hiccup && !hasHiccup ? (
           <View style={{ position: "absolute", left: cfg.hiccup.x, top: cfg.hiccup.y }}>
             <View style={{ position: "absolute", left: 4, top: 28, width: 32, height: 7, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 3 }} />
             <Image source={WORLD.hiccup} style={{ width: 40, height: 32, transform: [{ translateY: Math.sin(tick / 10) * 2 }] }} resizeMode="contain" />
+          </View>
+        ) : null}
+
+        {/* Hiccup trotting beside Dad */}
+        {hasHiccup && !(hh.current && hh.current.active) ? (
+          <View style={{ position: "absolute", left: pet.current.x, top: pet.current.y }}>
+            <View style={{ position: "absolute", left: 3, top: 24, width: 28, height: 6, backgroundColor: "rgba(0,0,0,0.22)", borderRadius: 3 }} />
+            <Image
+              source={WORLD.hiccup}
+              style={{
+                width: 34,
+                height: 28,
+                transform: [
+                  { scaleX: pet.current.flip ? -1 : 1 },
+                  { translateY: pet.current.moving ? Math.abs(Math.sin(tick / 3)) * -4 : Math.sin(tick / 12) * 1.5 },
+                  { rotate: pet.current.moving ? `${Math.sin(tick / 3) * 8}deg` : "0deg" },
+                ],
+              }}
+              resizeMode="contain"
+            />
           </View>
         ) : null}
 
@@ -621,7 +702,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           return (
             <View key={`n${i}`} style={{ position: "absolute", left: n.x, top: n.y }}>
               <View style={{ position: "absolute", left: 2, top: nh - 5, width: nw - 4, height: 8, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 4 }} />
-              <CharacterSprite who={n.who} moving={n.moving} tick={tick + i * 13} flip={n.flip} />
+              <CharacterSprite who={n.who} moving={n.moving} tick={tick + i * 13} flip={n.flip} dir={n.dir} />
               {nearNpc === i && !speech.current[n.who] ? (
                 <View style={{ position: "absolute", top: -22, left: nw / 2 - 8, backgroundColor: COLORS.uiPanel, borderWidth: 2, borderColor: COLORS.coinOuter, paddingHorizontal: 4 }}>
                   <PixelText size={10} color={COLORS.coinInner}>!</PixelText>
@@ -634,7 +715,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         {/* Player (Dad) */}
         <View style={{ position: "absolute", left: pos.current.x, top: pos.current.y }} testID="player-dad">
           <View style={{ position: "absolute", left: 2, top: PLAYER_H - 5, width: PLAYER_W - 4, height: 8, backgroundColor: "rgba(0,0,0,0.28)", borderRadius: 4 }} />
-          <CharacterSprite who="dad" moving={movingRef.current} tick={tick} flip={flipRef.current} />
+          <CharacterSprite who="dad" moving={movingRef.current} tick={tick} flip={flipRef.current} dir={dirRef.current} />
         </View>
 
         {/* Speech bubbles (drawn above everything in the world) */}
@@ -657,7 +738,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
 
       {/* Damage flash */}
       {Date.now() - lastHit.current < 250 ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(230,57,70,0.35)" }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(230,57,70,0.35)", pointerEvents: "none" as const }]} />
       ) : null}
 
       <HUD
@@ -677,7 +758,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
 
       {/* Level name banner (first seconds) */}
       {tick < 140 ? (
-        <View style={styles.levelName} pointerEvents="none">
+        <View style={[styles.levelName, { pointerEvents: "none" as const }]}>
           <PixelText size={14} color={COLORS.coinInner}>{cfg.name}</PixelText>
         </View>
       ) : null}

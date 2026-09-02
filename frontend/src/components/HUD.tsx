@@ -33,7 +33,7 @@ export function HUD({
   }
 
   return (
-    <View pointerEvents="none" style={styles.hud} testID="game-hud">
+    <View style={[styles.hud, { pointerEvents: "none" as const }]} testID="game-hud">
       <View style={styles.hudLeft}>
         <View style={styles.hudPanel}>
           <PixelText size={12}>LEVEL {level}/10</PixelText>
@@ -72,7 +72,7 @@ export function DialogBubble({
   testID?: string;
 }) {
   return (
-    <View style={styles.dialogWrap} pointerEvents="box-none" testID={testID}>
+    <View style={[styles.dialogWrap, { pointerEvents: "box-none" as const }]} testID={testID}>
       <View style={styles.dialogPanel}>
         <View style={[styles.speakerTag, { backgroundColor: color }]}>
           <PixelText size={11}>{speaker}</PixelText>
@@ -96,7 +96,7 @@ export function DialogBubble({
 
 export function MiniHopper({ pixelSize = 3, style }: { pixelSize?: number; style?: any }) {
   return (
-    <View style={style} pointerEvents="none">
+    <View style={[style, { pointerEvents: "none" as const }]}>
       <PixelSprite sprite={MINI_HOPPER} pixelSize={pixelSize} />
     </View>
   );
@@ -118,12 +118,12 @@ export function SpeechBubble({
 }) {
   const W = 200;
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left: x - W / 2, top: Math.max(2, y - 92), width: W, zIndex: 26, alignItems: "center" }}>
+    <View style={{ position: "absolute", left: x - W / 2, top: Math.max(2, y - 92), width: W, zIndex: 26, alignItems: "center", pointerEvents: "none" }}>
       <View style={bubbleStyles.panel}>
         <View style={[bubbleStyles.tag, { backgroundColor: color }]}>
           <PixelText size={8} color={COLORS.uiText}>{speaker}</PixelText>
         </View>
-        <PixelText size={9} color="#1a1128" style={{ letterSpacing: 0.5, textShadowColor: "transparent" }}>
+        <PixelText size={9} color="#1a1128" shadow={false} style={{ letterSpacing: 0.5 }}>
           {text}
         </PixelText>
       </View>
