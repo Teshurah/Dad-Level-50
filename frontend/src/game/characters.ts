@@ -477,7 +477,7 @@ const dadCfg: CharCfg = {
   },
   sleeve: "#1e1e22",
   pants: { base: "#2a2a30", dark: "#1a1a1e", pocket: "#3d3d45", stitch: "#101013" },
-  shoes: { base: "#44444c", dark: "#2c2c33" },
+  shoes: { base: "#c9c9c9", dark: "#8f8f8f" },
   idle: "clasped",
 };
 
@@ -493,13 +493,12 @@ const teshCfg: CharCfg = {
   torso: (r, c, W) => {
     if (r === 0) return "#2b2b30";
     if (c === Math.floor(W / 2) - 1) return "#0e0e10";
-    if (r >= 8) return c % 4 === 0 ? "#0e0e10" : "#17171a"; // skirt folds
     if (r >= 5) return "#101013";
     return "#17171a";
   },
   sleeve: "#17171a",
-  dress: true,
-  shoes: { base: "#2a2118", dark: "#1a140e" },
+  pants: { base: "#3f6a9e", dark: "#2e5480" }, // blue jeans
+  shoes: { base: "#e6ddc4", dark: "#b7ae95" }, // light sneakers
   idle: "plain",
   tiltIdle: true,
 };

@@ -11,6 +11,7 @@ import { RacingLevel } from "../src/components/RacingLevel";
 import { BossLevel } from "../src/components/BossLevel";
 import { IntroCutscene, EndingCutscene } from "../src/components/Cutscenes";
 import { collectMemory, loadProgress, MEMORIES } from "../src/game/memories";
+import { initAudio, playMusic, playSfx } from "../src/game/audio";
 
 type Phase = "intro" | "playing" | "levelComplete" | "ending" | "memories";
 
@@ -25,13 +26,20 @@ export default function GameScreen() {
 
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+    initAudio().then(() => playMusic("main"));
     loadProgress().then((p) => setCoinCount(p.collected.length));
     return () => {
       ScreenOrientation.unlockAsync().catch(() => {});
     };
   }, []);
 
+  useEffect(() => {
+    if (phase === "playing" && (level === 5 || level === 10)) playMusic("boss");
+    else playMusic("main");
+  }, [level, phase]);
+
   const onLevelComplete = async () => {
+    playSfx("victory");
     const p = await collectMemory(level);
     setCoinCount(p.collected.length);
     setJustCollected(level);

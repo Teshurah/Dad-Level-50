@@ -102,6 +102,67 @@ export function MiniHopper({ pixelSize = 3, style }: { pixelSize?: number; style
   );
 }
 
+// Pixel speech bubble anchored above a character (world coordinates)
+export function SpeechBubble({
+  x,
+  y,
+  speaker,
+  text,
+  color = COLORS.uiAccent,
+}: {
+  x: number; // world x of bubble center
+  y: number; // world y of the bubble bottom (character head top)
+  speaker: string;
+  text: string;
+  color?: string;
+}) {
+  const W = 200;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: x - W / 2, top: Math.max(2, y - 92), width: W, zIndex: 26, alignItems: "center" }}>
+      <View style={bubbleStyles.panel}>
+        <View style={[bubbleStyles.tag, { backgroundColor: color }]}>
+          <PixelText size={8} color={COLORS.uiText}>{speaker}</PixelText>
+        </View>
+        <PixelText size={9} color="#1a1128" style={{ letterSpacing: 0.5, textShadowColor: "transparent" }}>
+          {text}
+        </PixelText>
+      </View>
+      <View style={bubbleStyles.tail} />
+      <View style={bubbleStyles.tail2} />
+    </View>
+  );
+}
+
+const bubbleStyles = StyleSheet.create({
+  panel: {
+    backgroundColor: "#fef9ef",
+    borderWidth: 3,
+    borderColor: "#1a1128",
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    width: "100%",
+  },
+  tag: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    marginBottom: 3,
+    borderWidth: 2,
+    borderColor: "#1a1128",
+  },
+  tail: {
+    width: 14,
+    height: 7,
+    backgroundColor: "#1a1128",
+  },
+  tail2: {
+    width: 8,
+    height: 5,
+    backgroundColor: "#1a1128",
+    marginTop: -1,
+  },
+});
+
 const styles = StyleSheet.create({
   hud: {
     position: "absolute",

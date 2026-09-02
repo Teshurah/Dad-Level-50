@@ -5,6 +5,7 @@ import { PixelText } from "./RetroUI";
 import { PixelSprite, CAR_TOP, CAR_ENEMY, COIN } from "../game/sprites";
 import { HUD, DialogBubble, MiniHopper } from "./HUD";
 import { GameControls } from "./Controls";
+import { playSfx } from "../game/audio";
 
 // Top-down racing mini-game - 3 laps
 // Player controls Dad's car left/right (across track). Forward speed automatic (touch jump = boost).
@@ -90,6 +91,7 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
           // hit
           if (Date.now() - lastHitRef.current > 900) {
             lastHitRef.current = Date.now();
+            playSfx("hit");
             setHealth((h) => Math.max(0, h - 1));
             // knock enemy away
             e.y = height + 200;
@@ -141,7 +143,10 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
   }, [health]);
 
   useEffect(() => {
-    if (won) setTimeout(() => onComplete(), 1500);
+    if (won) {
+      playSfx("coin");
+      setTimeout(() => onComplete(), 1500);
+    }
   }, [won, onComplete]);
 
   return (

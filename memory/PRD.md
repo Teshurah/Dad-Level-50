@@ -61,6 +61,19 @@ Personal photos/messages meant to be filled in later via code edits (`/app/front
 - No ads, no IAP
 - No copyrighted assets — all sprites drawn as color blocks
 
+## Art & Audio
+- Characters: programmatic detailed pixel sprites MODELLED ON the user's reference images (not the raw images — user wants real animation). src/game/characters.ts generator + CharacterSprite.tsx: side-view walk cycle (legs step, arms swing, hair sways), front view idle (blink, Tesh head-tilt, Dad clasped hands, Mum crossed arms). Outfits per reference: Dad black tee/cargo/grey sneakers, Tesh black top + blue jeans, Mum white patterned dress, JD plaid.
+- Villain: user-provided grasshopper image (assets/world/villain.png) — menu, intro cutscene, L10 boss
+- Minions: 3 grasshopper minions split from user image — replace slimes as small enemies
+- Backgrounds: painted forest (Level 4) and cave arena (Level 10 boss) from user images
+- Hiccup the hedgehog (user's pet): met in the forest at the end of Level 4; from Level 5 the HOG button sends him rolling into enemies (kills minion / 2 dmg + knockback on boss), 20s cooldown
+- Chiptune audio: generated WAV loops (main + boss) & SFX (coin, dialog, hit, victory) via expo-audio; mute toggle on menu (persisted)
+
+## Dialog & NPCs
+- Family dialogs shown as SPEECH BUBBLES above the speaker (top panel only for Time Keeper/narrator)
+- NPCs are autonomous: wander around home points, and walk to places they mention (goTo triggers)
+- Personalities: Mum calls Dad "Indren" (never "love"); JD is a moody teenager who loves food and freaks out; Tesh is excited about games/game mechanics
+- Ending cutscene includes a tap-through montage of all 10 collected memories before the final celebration
+
 ## Known / Placeholders
-- Family names and personal memory copy use `[ADD FAMILY MEMORY HERE]` placeholders
-- Music/SFX not yet wired (silent build — problem said to prioritise gameplay first)
+- Personal memory copy uses `[ADD FAMILY MEMORY HERE]` placeholders

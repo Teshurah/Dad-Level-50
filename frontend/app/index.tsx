@@ -1,20 +1,28 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Pressable, Dimensions } from "react-native";
+import { View, Image, StyleSheet, Pressable, Dimensions } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { StatusBar } from "expo-status-bar";
 import { COLORS } from "../src/game/colors";
 import { PixelText, RetroButton } from "../src/components/RetroUI";
-import { PixelSprite, DAD_IDLE, MUM_SPRITE, TESH_SPRITE, JD_SPRITE, GRASSHOPPER, COIN } from "../src/game/sprites";
+import { PixelSprite, COIN } from "../src/game/sprites";
+import { WORLD } from "../src/game/world-assets";
+import { CharacterSprite } from "../src/components/CharacterSprite";
+import { initAudio, playMusic, isMuted, setMuted } from "../src/game/audio";
 import { loadProgress, Progress } from "../src/game/memories";
 
 export default function MainMenu() {
   const router = useRouter();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [tick, setTick] = useState(0);
+  const [muted, setMutedState] = useState(isMuted());
 
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+    initAudio().then(() => {
+      setMutedState(isMuted());
+      playMusic("main");
+    });
     const iv = setInterval(() => setTick((t) => t + 1), 500);
     return () => clearInterval(iv);
   }, []);
@@ -56,23 +64,23 @@ export default function MainMenu() {
       <View style={{ position: "absolute", left: 0, right: 0, top: height * 0.62 + 4, bottom: 0, backgroundColor: COLORS.grass }} />
 
       {/* Big grasshopper watching from the right */}
-      <View style={{ position: "absolute", right: 30, top: height * 0.28, opacity: 0.85 }}>
-        <PixelSprite sprite={GRASSHOPPER} pixelSize={5} />
+      <View style={{ position: "absolute", right: 30, top: height * 0.24, opacity: 0.92 }}>
+        <Image source={WORLD.villain} style={{ width: 150, height: 105, transform: [{ scaleX: -1 }, { translateY: Math.sin(tick / 2) * 3 }] }} resizeMode="contain" />
       </View>
 
       {/* Family lineup on the left */}
       <View style={{ position: "absolute", left: 30, bottom: height * 0.05, flexDirection: "row", alignItems: "flex-end" }}>
         <View style={{ marginHorizontal: 4, transform: [{ translateY: Math.sin(tick / 2) * 3 }] }}>
-          <PixelSprite sprite={DAD_IDLE} pixelSize={3} />
+          <CharacterSprite who="dad" tick={tick * 8} scale={1.2} />
         </View>
         <View style={{ marginHorizontal: 4 }}>
-          <PixelSprite sprite={MUM_SPRITE} pixelSize={2} />
+          <CharacterSprite who="mum" tick={tick * 8} flip />
         </View>
         <View style={{ marginHorizontal: 4 }}>
-          <PixelSprite sprite={TESH_SPRITE} pixelSize={2} />
+          <CharacterSprite who="tesh" tick={tick * 8} />
         </View>
         <View style={{ marginHorizontal: 4 }}>
-          <PixelSprite sprite={JD_SPRITE} pixelSize={2} />
+          <CharacterSprite who="jd" tick={tick * 8} flip />
         </View>
       </View>
 
@@ -123,6 +131,17 @@ export default function MainMenu() {
           testID="btn-how-to-play"
           label="HOW TO PLAY"
           onPress={() => router.push("/howtoplay")}
+          width={230}
+          color={COLORS.uiPanel}
+        />
+        <RetroButton
+          testID="btn-sound-toggle"
+          label={muted ? "SOUND: OFF" : "SOUND: ON"}
+          onPress={() => {
+            const m = !muted;
+            setMutedState(m);
+            setMuted(m);
+          }}
           width={230}
           color={COLORS.uiPanel}
         />

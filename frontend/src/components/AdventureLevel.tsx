@@ -1,26 +1,43 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Pressable, Dimensions } from "react-native";
+import { View, Image, StyleSheet, Pressable, Dimensions } from "react-native";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
-import { PixelSprite, CHARS, charFrame, CHAR_ROWS, COIN, PORTAL, SLIME, Dir } from "../game/sprites";
+import { PixelSprite, COIN, PORTAL, SLIME } from "../game/sprites";
+import { CharacterSprite, CHAR_SIZES } from "./CharacterSprite";
 import { GameControls, ControlButton } from "./Controls";
-import { HUD, DialogBubble, MiniHopper } from "./HUD";
+import { HUD, DialogBubble, MiniHopper, SpeechBubble } from "./HUD";
 import { Furniture, FURN } from "./Furniture";
-import { ADVENTURE_LEVELS, Rect } from "../game/levels";
+import { ADVENTURE_LEVELS, Rect, NPCWho } from "../game/levels";
+import { playSfx } from "../game/audio";
+import { WORLD, HICCUP_COOLDOWN_MS } from "../game/world-assets";
+import { loadProgress } from "../game/memories";
 
-const PX = 2;
 const SPEED = 170;
-const CHAR_H = CHAR_ROWS * PX;
+const NPC_WALK_SPEED = 120;
+const NPC_WANDER_SPEED = 45;
+const PLAYER_W = CHAR_SIZES.dad.w;
+const PLAYER_H = CHAR_SIZES.dad.h;
+
+const NPC_COLORS: Record<NPCWho, string> = {
+  mum: COLORS.mumShirt,
+  tesh: COLORS.teshShirt,
+  jd: COLORS.jdShirt,
+};
 
 function intersects(a: Rect, b: Rect) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-interface CompanionState {
-  who: "mum" | "tesh" | "jd";
+interface NPCState {
+  who: NPCWho;
   x: number;
   y: number;
-  dir: Dir;
+  home: { x: number; y: number };
+  wanderR: number;
+  target: { x: number; y: number } | null;
+  gotoTarget: { x: number; y: number } | null;
+  wanderT: number;
+  stuckT: number;
   flip: boolean;
   moving: boolean;
 }
@@ -35,30 +52,31 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   const cfg = ADVENTURE_LEVELS[level];
   const { width: sw, height: sh } = Dimensions.get("window");
 
-  const dadW = CHARS.dad.w * PX;
-
   // ---- refs (mutated every frame)
   const pos = useRef({ x: cfg.playerStart.x, y: cfg.playerStart.y });
-  const dirRef = useRef<Dir>("down");
   const flipRef = useRef(false);
   const movingRef = useRef(false);
   const animT = useRef(0);
   const joyRef = useRef({ x: 0, y: 0 });
   const lastHit = useRef(0);
-  const crumbs = useRef<{ x: number; y: number }[]>([]);
-  const crumbDist = useRef(0);
-  const companions = useRef<CompanionState[]>(
-    cfg.companionsFollow
-      ? (["mum", "tesh", "jd"] as const).map((who, i) => ({
-          who,
-          x: cfg.playerStart.x - (i + 1) * 30,
-          y: cfg.playerStart.y,
-          dir: "down" as Dir,
-          flip: false,
-          moving: false,
-        }))
-      : []
-  );
+
+  const makeNpcs = (): NPCState[] =>
+    cfg.npcs.map((n) => ({
+      who: n.who,
+      x: n.x,
+      y: n.y,
+      home: { x: n.x, y: n.y },
+      wanderR: n.wander ?? 50,
+      target: null,
+      gotoTarget: null,
+      wanderT: 1 + Math.random() * 2,
+      stuckT: 0,
+      flip: false,
+      moving: false,
+    }));
+  const npcs = useRef<NPCState[]>(makeNpcs());
+  const speech = useRef<Partial<Record<NPCWho, { text: string; until: number }>>>({});
+
   const enemies = useRef(
     cfg.enemies.map((e) => ({ ...e, ox: e.x, oy: e.y, vx: 0, vy: 0, t: 0, alive: true }))
   );
@@ -78,6 +96,14 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   const [timeLeft, setTimeLeft] = useState(cfg.timeLimit ?? 0);
   const [nearNpc, setNearNpc] = useState<number>(-1);
   const [nearChest, setNearChest] = useState(false);
+  const [hasHiccup, setHasHiccup] = useState(false);
+  const hiccupCd = useRef(0);
+  const hiccupMet = useRef(false);
+  const hh = useRef<{ active: boolean; x: number; y: number; tx: number; ty: number; target: number } | null>(null);
+
+  useEffect(() => {
+    loadProgress().then((pr) => setHasHiccup(pr.highestLevel >= 5));
+  }, []);
 
   // ---- solids
   const solids = useRef<Rect[]>([]);
@@ -91,24 +117,35 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
     solids.current = list;
   }, [cfg]);
 
+  // top-of-screen panel — only for bodiless speakers (Time Keeper, narrator)
   function showDialog(d: { speaker: string; text: string; color?: string }, ms = 3800) {
     if (dialogTimer.current) clearTimeout(dialogTimer.current);
     setDialog(d);
+    playSfx("dialog");
     dialogTimer.current = setTimeout(() => setDialog(null), ms);
   }
 
-  // Feet collision box (bottom third of sprite = top-down depth illusion)
-  function feetBox(x: number, y: number): Rect {
-    return { x: x + 8, y: y + CHAR_H - 18, w: dadW - 16, h: 18 };
+  // speech bubble above a family member
+  function speak(who: NPCWho, text: string, ms = 4600) {
+    speech.current[who] = { text, until: Date.now() + ms };
+    playSfx("dialog");
   }
 
-  function collides(x: number, y: number): boolean {
-    const box = feetBox(x, y);
+  function feetBox(x: number, y: number, w: number, h: number): Rect {
+    return { x: x + 4, y: y + h - 18, w: w - 8, h: 18 };
+  }
+
+  function collidesBox(box: Rect): boolean {
     if (box.x < 0 || box.y < 0 || box.x + box.w > cfg.worldW || box.y + box.h > cfg.worldH) return true;
     for (const s of solids.current) {
       if (intersects(box, s)) return true;
     }
-    // exit door blocks until coin (door style)
+    return false;
+  }
+
+  function playerCollides(x: number, y: number): boolean {
+    const box = feetBox(x, y, PLAYER_W, PLAYER_H);
+    if (collidesBox(box)) return true;
     if (!coinTakenRef.current && cfg.exitStyle === "door" && intersects(box, cfg.exit)) return true;
     return false;
   }
@@ -122,6 +159,8 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
     chestOpenedRef.current = false;
     setTimeLeft(cfg.timeLimit ?? 0);
     dialogsShown.current.clear();
+    speech.current = {};
+    npcs.current = makeNpcs();
     enemies.current = cfg.enemies.map((e) => ({ ...e, ox: e.x, oy: e.y, vx: 0, vy: 0, t: 0, alive: true }));
   }
 
@@ -143,58 +182,67 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         const ny = v.y / (mag || 1);
         const dx = nx * SPEED * dt;
         const dy = ny * SPEED * dt;
-
-        // axis-separated collision
-        if (!collides(pos.current.x + dx, pos.current.y)) pos.current.x += dx;
-        if (!collides(pos.current.x, pos.current.y + dy)) pos.current.y += dy;
-
-        // facing
-        if (Math.abs(v.x) > Math.abs(v.y)) {
-          dirRef.current = "side";
-          flipRef.current = v.x < 0;
-        } else {
-          dirRef.current = v.y < 0 ? "up" : "down";
-          flipRef.current = false;
-        }
+        if (!playerCollides(pos.current.x + dx, pos.current.y)) pos.current.x += dx;
+        if (!playerCollides(pos.current.x, pos.current.y + dy)) pos.current.y += dy;
+        if (Math.abs(v.x) > 0.15) flipRef.current = v.x < 0;
         animT.current += dt;
+      }
 
-        // breadcrumbs for companions
-        crumbDist.current += Math.hypot(dx, dy);
-        if (crumbDist.current > 7) {
-          crumbDist.current = 0;
-          crumbs.current.unshift({ x: pos.current.x, y: pos.current.y });
-          if (crumbs.current.length > 60) crumbs.current.pop();
+      // ---- autonomous NPCs
+      for (const n of npcs.current) {
+        const nw = CHAR_SIZES[n.who].w;
+        const nh = CHAR_SIZES[n.who].h;
+        const target = n.gotoTarget ?? n.target;
+        if (!target) {
+          n.moving = false;
+          n.wanderT -= dt;
+          if (n.wanderT <= 0) {
+            n.wanderT = 1.6 + Math.random() * 2.4;
+            const a = Math.random() * Math.PI * 2;
+            const r = Math.random() * n.wanderR;
+            n.target = { x: n.home.x + Math.cos(a) * r, y: n.home.y + Math.sin(a) * r };
+          }
+        } else {
+          const ddx = target.x - n.x;
+          const ddy = target.y - n.y;
+          const d = Math.hypot(ddx, ddy);
+          if (d < 5) {
+            if (n.gotoTarget) {
+              n.home = { ...n.gotoTarget };
+              n.gotoTarget = null;
+            }
+            n.target = null;
+            n.moving = false;
+          } else {
+            const speed = n.gotoTarget ? NPC_WALK_SPEED : NPC_WANDER_SPEED;
+            const step = Math.min(d, speed * dt);
+            const sx = (ddx / d) * step;
+            const sy = (ddy / d) * step;
+            let blocked = 0;
+            if (!collidesBox(feetBox(n.x + sx, n.y, nw, nh))) n.x += sx;
+            else blocked++;
+            if (!collidesBox(feetBox(n.x, n.y + sy, nw, nh))) n.y += sy;
+            else blocked++;
+            if (blocked === 2) {
+              n.stuckT += dt;
+              if (n.stuckT > 1.4) {
+                // give up: settle where they are
+                n.stuckT = 0;
+                n.home = { x: n.x, y: n.y };
+                n.gotoTarget = null;
+                n.target = null;
+              }
+            } else {
+              n.stuckT = 0;
+            }
+            n.moving = true;
+            if (Math.abs(ddx) > 2) n.flip = ddx < 0;
+          }
         }
       }
 
-      // companions follow trail
-      if (cfg.companionsFollow) {
-        companions.current.forEach((c, i) => {
-          const idx = (i + 1) * 8;
-          const target = crumbs.current[idx];
-          if (target) {
-            const ddx = target.x - c.x;
-            const ddy = target.y - c.y;
-            const d = Math.hypot(ddx, ddy);
-            c.moving = d > 2;
-            if (c.moving) {
-              const step = Math.min(d, SPEED * dt);
-              c.x += (ddx / d) * step;
-              c.y += (ddy / d) * step;
-              if (Math.abs(ddx) > Math.abs(ddy)) {
-                c.dir = "side";
-                c.flip = ddx < 0;
-              } else {
-                c.dir = ddy < 0 ? "up" : "down";
-                c.flip = false;
-              }
-            }
-          }
-        });
-      }
-
-      // enemies wander
-      const pBox = feetBox(pos.current.x, pos.current.y);
+      // ---- enemies wander
+      const pBox = feetBox(pos.current.x, pos.current.y, PLAYER_W, PLAYER_H);
       for (const e of enemies.current) {
         if (!e.alive) continue;
         e.t -= dt;
@@ -213,31 +261,57 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         }
         e.x += e.vx * dt;
         e.y += e.vy * dt;
-        // damage on contact
         const eBox = { x: e.x, y: e.y, w: 30, h: 24 };
         if (intersects(pBox, eBox) && Date.now() - lastHit.current > 1000) {
           lastHit.current = Date.now();
+          playSfx("hit");
           setHealth((h) => Math.max(0, h - 1));
-          // knockback
           const a = Math.atan2(pos.current.y - e.y, pos.current.x - e.x);
           const kx = Math.cos(a) * 40;
           const ky = Math.sin(a) * 40;
-          if (!collides(pos.current.x + kx, pos.current.y)) pos.current.x += kx;
-          if (!collides(pos.current.x, pos.current.y + ky)) pos.current.y += ky;
+          if (!playerCollides(pos.current.x + kx, pos.current.y)) pos.current.x += kx;
+          if (!playerCollides(pos.current.x, pos.current.y + ky)) pos.current.y += ky;
         }
       }
 
-      // coin pickup
+      // ---- Hiccup rolling attack
+      const roll = hh.current;
+      if (roll && roll.active) {
+        const rd = Math.hypot(roll.tx - roll.x, roll.ty - roll.y);
+        if (rd < 12) {
+          const te = enemies.current[roll.target];
+          if (te && te.alive) {
+            te.alive = false;
+            playSfx("hit");
+          }
+          roll.active = false;
+        } else {
+          roll.x += ((roll.tx - roll.x) / rd) * 320 * dt;
+          roll.y += ((roll.ty - roll.y) / rd) * 320 * dt;
+        }
+      }
+
+      // ---- meet Hiccup (forest)
+      if (cfg.hiccup && !hiccupMet.current) {
+        if (Math.hypot(cfg.hiccup.x + 20 - (pos.current.x + PLAYER_W / 2), cfg.hiccup.y + 16 - (pos.current.y + PLAYER_H)) < 110) {
+          hiccupMet.current = true;
+          playSfx("coin");
+          showDialog({ speaker: "HICCUP", text: "You found Hiccup the hedgehog! He joins the family — from the next level, press HOG to send him rolling into enemies!", color: "#c98a4b" }, 5200);
+        }
+      }
+
+      // ---- coin pickup
       if (!coinTakenRef.current && (!cfg.coinInChest || chestOpenedRef.current)) {
         const cBox = { x: cfg.coin.x - 8, y: cfg.coin.y - 8, w: 48, h: 48 };
         if (intersects(pBox, cBox)) {
           coinTakenRef.current = true;
           setCoinTaken(true);
+          playSfx("coin");
           showDialog({ speaker: "MEMORY COIN", text: "You collected a Memory Coin! Now find the " + (cfg.exitStyle === "door" ? "door" : "portal") + "!", color: COLORS.coinOuter }, 3000);
         }
       }
 
-      // exit
+      // ---- exit
       const exitZone = { x: cfg.exit.x - 6, y: cfg.exit.y - 6, w: cfg.exit.w + 12, h: cfg.exit.h + 12 };
       if (intersects(pBox, exitZone)) {
         if (coinTakenRef.current && !doneRef.current) {
@@ -249,30 +323,37 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         }
       }
 
-      // dialog triggers
-      const pcx = pos.current.x + dadW / 2;
-      const pcy = pos.current.y + CHAR_H - 8;
+      // ---- dialog triggers
+      const pcx = pos.current.x + PLAYER_W / 2;
+      const pcy = pos.current.y + PLAYER_H - 8;
       cfg.triggers.forEach((t, i) => {
         if (dialogsShown.current.has(i)) return;
         if (pcx >= t.x && pcx <= t.x + t.w && pcy >= t.y && pcy <= t.y + t.h) {
           dialogsShown.current.add(i);
-          showDialog(t);
+          if (t.who) {
+            speak(t.who, t.text);
+            if (t.goTo) {
+              const n = npcs.current.find((x) => x.who === t.who);
+              if (n) n.gotoTarget = { ...t.goTo };
+            }
+          } else {
+            showDialog(t);
+          }
         }
       });
 
-      // proximity indicators (NPC / chest)
-      if (cfg.npcs.length) {
-        let best = -1;
-        let bestD = 80;
-        cfg.npcs.forEach((n, i) => {
-          const d = Math.hypot(n.x + 18 - pcx, n.y + 24 - pcy);
-          if (d < bestD) {
-            bestD = d;
-            best = i;
-          }
-        });
-        setNearNpc(best);
-      }
+      // ---- proximity indicators (NPC / chest)
+      let best = -1;
+      let bestD = 85;
+      npcs.current.forEach((n, i) => {
+        const nw = CHAR_SIZES[n.who].w;
+        const d = Math.hypot(n.x + nw / 2 - pcx, n.y + CHAR_SIZES[n.who].h - 10 - pcy);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+      setNearNpc(best);
       if (cfg.chest && !chestOpenedRef.current) {
         const d = Math.hypot(cfg.chest.x + 24 - pcx, cfg.chest.y + 20 - pcy);
         setNearChest(d < 90);
@@ -314,55 +395,83 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   }, [health]); // eslint-disable-line
 
   const interact = () => {
-    if (nearNpc >= 0 && cfg.npcs[nearNpc]) {
-      const n = cfg.npcs[nearNpc];
-      const color = n.who === "mum" ? COLORS.mumShirt : n.who === "tesh" ? COLORS.teshShirt : COLORS.jdShirt;
-      showDialog({ speaker: n.who.toUpperCase(), text: n.dialog, color }, 4500);
+    if (nearNpc >= 0 && npcs.current[nearNpc]) {
+      const n = npcs.current[nearNpc];
+      const def = cfg.npcs.find((d) => d.who === n.who);
+      if (def) speak(n.who, def.dialog);
       return;
     }
     if (nearChest && cfg.chest && !chestOpenedRef.current) {
       chestOpenedRef.current = true;
       setChestOpened(true);
+      playSfx("coin");
       showDialog({ speaker: "TREASURE", text: "The chest creaks open... a Memory Coin shines inside!", color: COLORS.coinOuter }, 3000);
     }
   };
 
   const attack = () => {
-    const pcx = pos.current.x + dadW / 2;
-    const pcy = pos.current.y + CHAR_H / 2;
+    const pcx = pos.current.x + PLAYER_W / 2;
+    const pcy = pos.current.y + PLAYER_H / 2;
     for (const e of enemies.current) {
       if (!e.alive) continue;
       if (Math.hypot(e.x + 15 - pcx, e.y + 12 - pcy) < 75) {
         e.alive = false;
+        playSfx("hit");
       }
     }
   };
 
-  const buttons: ControlButton[] = [];
-  if (cfg.npcs.length || cfg.chest) {
-    buttons.push({ label: "INT", onPress: interact, color: COLORS.uiSuccess, testID: "control-interact" });
-  }
+  const sendHiccup = () => {
+    if (Date.now() < hiccupCd.current) return;
+    const pcx = pos.current.x + PLAYER_W / 2;
+    const pcy = pos.current.y + PLAYER_H / 2;
+    let ti = -1;
+    let td = 500;
+    enemies.current.forEach((e, i) => {
+      if (!e.alive) return;
+      const d = Math.hypot(e.x + 15 - pcx, e.y + 12 - pcy);
+      if (d < td) {
+        td = d;
+        ti = i;
+      }
+    });
+    if (ti < 0) return;
+    hiccupCd.current = Date.now() + HICCUP_COOLDOWN_MS;
+    const te = enemies.current[ti];
+    hh.current = { active: true, x: pcx, y: pcy, tx: te.x + 15, ty: te.y + 12, target: ti };
+    playSfx("dialog");
+  };
+
+  const hiccupCdLeft = Math.max(0, Math.ceil((hiccupCd.current - Date.now()) / 1000));
+  const buttons: ControlButton[] = [
+    { label: "INT", onPress: interact, color: COLORS.uiSuccess, testID: "control-interact" },
+  ];
   if (cfg.enemies.length) {
     buttons.push({ label: "ATK", onPress: attack, color: COLORS.uiDanger, testID: "control-action" });
+    if (hasHiccup) {
+      buttons.push({
+        label: hiccupCdLeft > 0 ? String(hiccupCdLeft) : "HOG",
+        onPress: sendHiccup,
+        color: hiccupCdLeft > 0 ? COLORS.uiTextDim : "#c98a4b",
+        testID: "control-hiccup",
+      });
+    }
   }
 
   // ---- camera
   const camX =
     cfg.worldW <= sw
       ? -(sw - cfg.worldW) / 2
-      : Math.max(0, Math.min(cfg.worldW - sw, pos.current.x + dadW / 2 - sw / 2));
+      : Math.max(0, Math.min(cfg.worldW - sw, pos.current.x + PLAYER_W / 2 - sw / 2));
   const camY =
     cfg.worldH <= sh
       ? -(sh - cfg.worldH) / 2
-      : Math.max(0, Math.min(cfg.worldH - sh, pos.current.y + CHAR_H / 2 - sh / 2));
+      : Math.max(0, Math.min(cfg.worldH - sh, pos.current.y + PLAYER_H / 2 - sh / 2));
 
-  // ---- render helpers
-  const frame = charFrame(movingRef.current, animT.current, tick);
-
-  // floor alt tiles (checkerboard)
+  // floor alt tiles (checkerboard) — skipped when a painted background is used
   const tiles: React.ReactNode[] = [];
-  const tCols = Math.ceil(cfg.worldW / cfg.tile);
-  const tRows = Math.ceil(cfg.worldH / cfg.tile);
+  const tCols = cfg.bg ? 0 : Math.ceil(cfg.worldW / cfg.tile);
+  const tRows = cfg.bg ? 0 : Math.ceil(cfg.worldH / cfg.tile);
   for (let r = 0; r < tRows; r++) {
     for (let c = 0; c < tCols; c++) {
       if ((r + c) % 2 === 0) continue;
@@ -383,6 +492,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   }
 
   const coinVisible = !coinTaken && (!cfg.coinInChest || chestOpened);
+  const now = Date.now();
 
   return (
     <View style={styles.container}>
@@ -397,6 +507,21 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           backgroundColor: cfg.floorBase,
         }}
       >
+        {cfg.bg === "forest"
+          ? Array.from({ length: Math.ceil(cfg.worldW / 800) * Math.ceil(cfg.worldH / 736) }).map((_, i) => {
+              const cols = Math.ceil(cfg.worldW / 800);
+              const cx = i % cols;
+              const cy = Math.floor(i / cols);
+              return (
+                <Image
+                  key={`bg${i}`}
+                  source={WORLD.forestBg}
+                  style={{ position: "absolute", left: cx * 800, top: cy * 736, width: 800, height: 736 }}
+                  resizeMode="cover"
+                />
+              );
+            })
+          : null}
         {tiles}
 
         {/* Walls */}
@@ -436,7 +561,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           <Furniture key={`f${i}`} type={f.type} x={f.x} y={f.y} variant={f.variant} />
         ))}
 
-        {/* Chest (levels with hidden coin) */}
+        {/* Chest */}
         {cfg.chest ? <Furniture type="chest" x={cfg.chest.x} y={cfg.chest.y} open={chestOpened} /> : null}
 
         {/* Hopper cameo */}
@@ -457,44 +582,30 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           </View>
         ) : null}
 
-        {/* Stationary NPCs */}
-        {cfg.npcs.map((n, i) => {
-          const cs = CHARS[n.who];
-          const idleFrame = charFrame(false, 0, tick + i * 23);
-          return (
-            <View key={`n${i}`} style={{ position: "absolute", left: n.x, top: n.y }}>
-              <View style={{ position: "absolute", left: 4, top: CHAR_H - 6, width: cs.w * PX - 8, height: 8, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 4 }} />
-              <PixelSprite sprite={cs.down[idleFrame]} pixelSize={PX} />
-              {nearNpc === i ? (
-                <View style={{ position: "absolute", top: -22, left: cs.w * PX / 2 - 8, backgroundColor: COLORS.uiPanel, borderWidth: 2, borderColor: COLORS.coinOuter, paddingHorizontal: 4 }}>
-                  <PixelText size={10} color={COLORS.coinInner}>!</PixelText>
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-
-        {/* Companions (follow) */}
-        {companions.current.map((c, i) => {
-          const cs = CHARS[c.who];
-          const cFrame = charFrame(c.moving, animT.current, tick + i * 17);
-          return (
-            <View key={`c${i}`} style={{ position: "absolute", left: c.x, top: c.y }}>
-              <View style={{ position: "absolute", left: 4, top: CHAR_H - 6, width: cs.w * PX - 8, height: 8, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 4 }} />
-              <PixelSprite sprite={cs[c.dir][cFrame]} pixelSize={PX} flipX={c.flip} />
-            </View>
-          );
-        })}
-
-        {/* Enemies */}
+        {/* Enemies (grasshopper minions) */}
         {enemies.current.map((e, i) =>
           e.alive ? (
             <View key={`e${i}`} style={{ position: "absolute", left: e.x, top: e.y }}>
-              <View style={{ position: "absolute", left: 2, top: 20, width: 26, height: 6, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 3 }} />
-              <PixelSprite sprite={SLIME} pixelSize={3} />
+              <View style={{ position: "absolute", left: 4, top: 32, width: 36, height: 7, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 3 }} />
+              <Image source={WORLD.minions[i % 3]} style={{ width: 44, height: 38, transform: [{ scaleX: e.vx < 0 ? -1 : 1 }, { translateY: Math.sin((tick + i * 9) / 5) * 2 }] }} resizeMode="contain" />
             </View>
           ) : null
         )}
+
+        {/* Hiccup waiting in the forest */}
+        {cfg.hiccup ? (
+          <View style={{ position: "absolute", left: cfg.hiccup.x, top: cfg.hiccup.y }}>
+            <View style={{ position: "absolute", left: 4, top: 28, width: 32, height: 7, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 3 }} />
+            <Image source={WORLD.hiccup} style={{ width: 40, height: 32, transform: [{ translateY: Math.sin(tick / 10) * 2 }] }} resizeMode="contain" />
+          </View>
+        ) : null}
+
+        {/* Hiccup rolling attack */}
+        {hh.current && hh.current.active ? (
+          <View style={{ position: "absolute", left: hh.current.x - 18, top: hh.current.y - 15 }}>
+            <Image source={WORLD.hiccup} style={{ width: 36, height: 30, transform: [{ rotate: `${(tick * 40) % 360}deg` }] }} resizeMode="contain" />
+          </View>
+        ) : null}
 
         {/* Chest hint */}
         {nearChest && cfg.chest && !chestOpened ? (
@@ -503,11 +614,45 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           </View>
         ) : null}
 
+        {/* Family NPCs (autonomous) */}
+        {npcs.current.map((n, i) => {
+          const nw = CHAR_SIZES[n.who].w;
+          const nh = CHAR_SIZES[n.who].h;
+          return (
+            <View key={`n${i}`} style={{ position: "absolute", left: n.x, top: n.y }}>
+              <View style={{ position: "absolute", left: 2, top: nh - 5, width: nw - 4, height: 8, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 4 }} />
+              <CharacterSprite who={n.who} moving={n.moving} tick={tick + i * 13} flip={n.flip} />
+              {nearNpc === i && !speech.current[n.who] ? (
+                <View style={{ position: "absolute", top: -22, left: nw / 2 - 8, backgroundColor: COLORS.uiPanel, borderWidth: 2, borderColor: COLORS.coinOuter, paddingHorizontal: 4 }}>
+                  <PixelText size={10} color={COLORS.coinInner}>!</PixelText>
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+
         {/* Player (Dad) */}
         <View style={{ position: "absolute", left: pos.current.x, top: pos.current.y }} testID="player-dad">
-          <View style={{ position: "absolute", left: 5, top: CHAR_H - 6, width: dadW - 10, height: 8, backgroundColor: "rgba(0,0,0,0.28)", borderRadius: 4 }} />
-          <PixelSprite sprite={CHARS.dad[dirRef.current][frame]} pixelSize={PX} flipX={flipRef.current} />
+          <View style={{ position: "absolute", left: 2, top: PLAYER_H - 5, width: PLAYER_W - 4, height: 8, backgroundColor: "rgba(0,0,0,0.28)", borderRadius: 4 }} />
+          <CharacterSprite who="dad" moving={movingRef.current} tick={tick} flip={flipRef.current} />
         </View>
+
+        {/* Speech bubbles (drawn above everything in the world) */}
+        {npcs.current.map((n) => {
+          const s = speech.current[n.who];
+          if (!s || now > s.until) return null;
+          const nw = CHAR_SIZES[n.who].w;
+          return (
+            <SpeechBubble
+              key={`s${n.who}`}
+              x={n.x + nw / 2}
+              y={n.y}
+              speaker={n.who.toUpperCase()}
+              text={s.text}
+              color={NPC_COLORS[n.who]}
+            />
+          );
+        })}
       </View>
 
       {/* Damage flash */}
@@ -539,11 +684,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
 
       {dialog ? <DialogBubble speaker={dialog.speaker} text={dialog.text} color={dialog.color} /> : null}
 
-      <Pressable
-        onPress={onExit}
-        testID="btn-exit-level"
-        style={styles.quitBtn}
-      >
+      <Pressable onPress={onExit} testID="btn-exit-level" style={styles.quitBtn}>
         <PixelText size={10}>QUIT</PixelText>
       </Pressable>
 

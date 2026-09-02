@@ -2,7 +2,12 @@ import React, { useEffect, useState } from "react";
 import { View, StyleSheet, Pressable, Dimensions } from "react-native";
 import { COLORS } from "../game/colors";
 import { PixelText, RetroButton } from "./RetroUI";
-import { PixelSprite, DAD_IDLE, MUM_SPRITE, TESH_SPRITE, JD_SPRITE, GRASSHOPPER, COIN } from "../game/sprites";
+import { Image } from "react-native";
+import { PixelSprite, COIN } from "../game/sprites";
+import { CharacterSprite } from "./CharacterSprite";
+import { WORLD } from "../game/world-assets";
+import { MEMORIES } from "../game/memories";
+import { playSfx } from "../game/audio";
 
 const SCRIPT: {
   bg?: [string, string];
@@ -21,7 +26,7 @@ const SCRIPT: {
   { bg: [COLORS.skyNight, COLORS.uiBg], text: "The TV pulls us in... all four of us are sucked into the game world!", showFamily: true },
   { bg: [COLORS.skyNight, COLORS.grass], text: "A giant grasshopper appears. He calls himself THE TIME KEEPER.", showHopper: true },
   { bg: [COLORS.skyNight, COLORS.grass], text: "Dad, you are PLAYER 1. Complete 10 levels. Collect 10 Memory Coins. Reach LEVEL 50 to escape.", speaker: "TIME KEEPER", color: COLORS.grassHopper, showHopper: true },
-  { bg: [COLORS.skyDay, "#a3d9ff"], text: "Ready, Dad? Let's go win this thing.", speaker: "TESH", color: COLORS.teshShirt, showFamily: true },
+  { bg: [COLORS.skyDay, "#a3d9ff"], text: "Ready, Dad? We're INSIDE a game. This is going to be AWESOME — let's win this thing!", speaker: "TESH", color: COLORS.teshShirt, showFamily: true },
 ];
 
 export function IntroCutscene({ onDone }: { onDone: () => void }) {
@@ -30,6 +35,7 @@ export function IntroCutscene({ onDone }: { onDone: () => void }) {
   const scene = SCRIPT[i];
 
   const next = () => {
+    playSfx("dialog");
     if (i < SCRIPT.length - 1) setI(i + 1);
     else onDone();
   };
@@ -56,17 +62,17 @@ export function IntroCutscene({ onDone }: { onDone: () => void }) {
       {/* Family lineup */}
       {scene.showFamily ? (
         <View style={{ position: "absolute", bottom: 100, left: 40, flexDirection: "row", alignItems: "flex-end" }}>
-          <View style={{ marginHorizontal: 6 }}><PixelSprite sprite={DAD_IDLE} pixelSize={2} /></View>
-          <View style={{ marginHorizontal: 6 }}><PixelSprite sprite={MUM_SPRITE} pixelSize={2} /></View>
-          <View style={{ marginHorizontal: 6 }}><PixelSprite sprite={TESH_SPRITE} pixelSize={2} /></View>
-          <View style={{ marginHorizontal: 6 }}><PixelSprite sprite={JD_SPRITE} pixelSize={2} /></View>
+          <View style={{ marginHorizontal: 6 }}><CharacterSprite who="dad" scale={1.15} /></View>
+          <View style={{ marginHorizontal: 6 }}><CharacterSprite who="mum" flip /></View>
+          <View style={{ marginHorizontal: 6 }}><CharacterSprite who="tesh" /></View>
+          <View style={{ marginHorizontal: 6 }}><CharacterSprite who="jd" flip /></View>
         </View>
       ) : null}
 
       {/* Grasshopper */}
       {scene.showHopper ? (
-        <View style={{ position: "absolute", top: height * 0.2, left: width / 2 - 60 }}>
-          <PixelSprite sprite={GRASSHOPPER} pixelSize={6} />
+        <View style={{ position: "absolute", top: height * 0.18, left: width / 2 - 90 }}>
+          <Image source={WORLD.villain} style={{ width: 180, height: 126 }} resizeMode="contain" />
         </View>
       ) : null}
 
@@ -96,6 +102,7 @@ export function IntroCutscene({ onDone }: { onDone: () => void }) {
 export function EndingCutscene({ onDone }: { onDone: () => void }) {
   const { width, height } = Dimensions.get("window");
   const [phase, setPhase] = useState(0);
+  const [mIdx, setMIdx] = useState(0);
 
   useEffect(() => {
     if (phase < 4) {
@@ -103,6 +110,38 @@ export function EndingCutscene({ onDone }: { onDone: () => void }) {
       return () => clearTimeout(t);
     }
   }, [phase]);
+
+  // Memory montage: tap through all 10 collected memories
+  if (phase === 4) {
+    const mem = MEMORIES[mIdx];
+    return (
+      <Pressable
+        style={[styles.container, { alignItems: "center", justifyContent: "center", backgroundColor: COLORS.uiBg }]}
+        testID="memory-montage"
+        onPress={() => {
+          playSfx("coin");
+          if (mIdx < MEMORIES.length - 1) setMIdx(mIdx + 1);
+          else setPhase(5);
+        }}
+      >
+        <PixelText size={12} color={COLORS.uiTextDim}>THE MEMORIES YOU COLLECTED</PixelText>
+        <View style={{ height: 10 }} />
+        <View style={{ backgroundColor: COLORS.uiPanel, borderWidth: 4, borderColor: COLORS.uiBorder, padding: 18, alignItems: "center", width: Math.min(width * 0.72, 540) }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <PixelSprite sprite={COIN} pixelSize={4} />
+            <View style={{ width: 12 }} />
+            <PixelText size={16} color={COLORS.coinInner}>{mem.title}</PixelText>
+          </View>
+          <View style={{ height: 10 }} />
+          <PixelText size={11} color={COLORS.uiText} style={{ textTransform: "none" as any, letterSpacing: 1 }}>
+            {mem.message}
+          </PixelText>
+        </View>
+        <View style={{ height: 12 }} />
+        <PixelText size={10} color={COLORS.uiTextDim}>MEMORY {mIdx + 1}/10 — TAP TO CONTINUE</PixelText>
+      </Pressable>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -128,9 +167,9 @@ export function EndingCutscene({ onDone }: { onDone: () => void }) {
 
       {/* Family - all celebrating */}
       <View style={{ position: "absolute", bottom: 80, left: 40, flexDirection: "row", alignItems: "flex-end" }}>
-        {[DAD_IDLE, MUM_SPRITE, TESH_SPRITE, JD_SPRITE].map((s, i) => (
+        {(["dad", "mum", "tesh", "jd"] as const).map((w, i) => (
           <View key={i} style={{ marginHorizontal: 6, transform: [{ translateY: phase >= 3 ? Math.sin((phase + i) * 2) * 6 : 0 }] }}>
-            <PixelSprite sprite={s} pixelSize={2} />
+            <CharacterSprite who={w} scale={w === "dad" ? 1.15 : 1} flip={i % 2 === 1} />
           </View>
         ))}
       </View>
@@ -159,7 +198,7 @@ export function EndingCutscene({ onDone }: { onDone: () => void }) {
           {phase === 1 && <PixelText size={13}>Then, the TV turns back on...</PixelText>}
           {phase === 2 && <PixelText size={14} color={COLORS.coinInner}>LEVEL 50 COMPLETE</PixelText>}
           {phase === 3 && <PixelText size={16} color={COLORS.coinInner}>HAPPY 50TH BIRTHDAY DAD!</PixelText>}
-          {phase >= 4 && (
+          {phase >= 5 && (
             <View style={{ alignItems: "center" }}>
               <PixelText size={12}>You defeated the Time Keeper.</PixelText>
               <PixelText size={12} color={COLORS.uiTextDim}>Tap below to view all your memories.</PixelText>
