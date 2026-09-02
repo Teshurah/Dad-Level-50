@@ -73,7 +73,7 @@ Personal photos/messages meant to be filled in later via code edits (`/app/front
 - Family dialogs shown as SPEECH BUBBLES above the speaker (top panel only for Time Keeper/narrator)
 - NPCs are autonomous: wander around home points, and walk to places they mention (goTo triggers)
 - Personalities: Mum calls Dad "Indren" (never "love"); JD is a moody teenager who loves food and freaks out; Tesh is excited about games/game mechanics
-- Ending cutscene includes a tap-through montage of all 10 collected memories before the final celebration
+- Ending cutscene: tap-through montage of all 10 memories, then a VICTORY PHOTO scene — lounge background, family group shot + Hiccup, falling confetti, 'HAPPY 50TH BIRTHDAY INDREN!' banner, camera flash, and a sweet birthday message with VIEW MEMORIES button. Debug: /game?ending=1 jumps straight to the ending
 
 ## Known / Placeholders
 - Personal memory copy uses `[ADD FAMILY MEMORY HERE]` placeholders

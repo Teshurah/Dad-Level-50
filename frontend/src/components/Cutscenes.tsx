@@ -106,11 +106,17 @@ export function EndingCutscene({ onDone }: { onDone: () => void }) {
   const { width, height } = Dimensions.get("window");
   const [phase, setPhase] = useState(0);
   const [mIdx, setMIdx] = useState(0);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     if (phase < 4) {
       const t = setTimeout(() => setPhase(phase + 1), phase === 0 ? 2000 : 2500);
       return () => clearTimeout(t);
+    }
+    if (phase === 5) {
+      playSfx("victory");
+      const iv = setInterval(() => setTick((t) => t + 1), 50);
+      return () => clearInterval(iv);
     }
   }, [phase]);
 
@@ -143,6 +149,74 @@ export function EndingCutscene({ onDone }: { onDone: () => void }) {
         <View style={{ height: 12 }} />
         <PixelText size={10} color={COLORS.uiTextDim}>MEMORY {mIdx + 1}/10 — TAP TO CONTINUE</PixelText>
       </Pressable>
+    );
+  }
+
+  // Victory photo: family group shot in the lounge with confetti + banner
+  if (phase >= 5) {
+    const CONF = ["#e63946", "#f4c430", "#5aa9e6", "#5cc75f", "#c77dff"];
+    const flash = Math.max(0, 1 - tick / 16);
+    return (
+      <View style={styles.container} testID="victory-photo">
+        <Image source={WORLD.loungeBg} style={{ position: "absolute", left: 0, top: 0, width, height }} resizeMode="cover" />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(10,6,20,0.25)" }]} />
+
+        {/* Birthday banner */}
+        <View style={{ position: "absolute", top: 12, alignSelf: "center", backgroundColor: "#c1272d", borderWidth: 3, borderColor: "#f4c430", paddingHorizontal: 18, paddingVertical: 8, transform: [{ rotate: "-1.5deg" }] }}>
+          <PixelText size={15} color="#ffe066">HAPPY 50TH BIRTHDAY INDREN!</PixelText>
+        </View>
+
+        {/* Family group shot */}
+        <View style={{ position: "absolute", bottom: height * 0.30, left: 0, right: 0, flexDirection: "row", justifyContent: "center", alignItems: "flex-end" }}>
+          {(["mum", "dad", "tesh", "jd"] as const).map((w, i) => (
+            <View key={w} style={{ marginHorizontal: 8, transform: [{ translateY: Math.sin(tick / 4 + i) * 4 }] }}>
+              <CharacterSprite who={w} tick={tick} flip={i >= 2} />
+            </View>
+          ))}
+          <View style={{ marginLeft: 10, transform: [{ translateY: Math.abs(Math.sin(tick / 3)) * -8 }] }}>
+            <Image source={WORLD.hiccup} style={{ width: 38, height: 31 }} resizeMode="contain" />
+          </View>
+        </View>
+
+        {/* Confetti */}
+        <View style={[StyleSheet.absoluteFill, { pointerEvents: "none" as const }]}>
+          {Array.from({ length: 36 }).map((_, i) => (
+            <View
+              key={i}
+              style={{
+                position: "absolute",
+                left: ((i * 73) % width) + Math.sin(tick / 6 + i) * 14,
+                top: ((tick * (3 + (i % 3)) + i * 53) % (height + 40)) - 40,
+                width: 7,
+                height: 7,
+                backgroundColor: CONF[i % CONF.length],
+                transform: [{ rotate: `${(tick * 9 + i * 40) % 360}deg` }],
+              }}
+            />
+          ))}
+        </View>
+
+        {/* Sweet birthday message */}
+        <View style={{ position: "absolute", bottom: 14, left: 30, right: 30, alignItems: "center" }}>
+          <View style={{ backgroundColor: "rgba(15,10,30,0.92)", borderWidth: 3, borderColor: COLORS.coinOuter, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center", maxWidth: 640 }}>
+            <PixelText size={11} color={COLORS.coinInner} style={{ textAlign: "center", textTransform: "none" as any, letterSpacing: 1 }}>
+              Dear Dad — 50 levels, 50 years, and a lifetime of memories.
+            </PixelText>
+            <PixelText size={11} color={COLORS.uiText} style={{ textAlign: "center", textTransform: "none" as any, letterSpacing: 1, marginTop: 4 }}>
+              Thank you for being our hero, our teammate and our best friend.
+            </PixelText>
+            <PixelText size={11} color="#ff8fa3" style={{ textAlign: "center", textTransform: "none" as any, letterSpacing: 1, marginTop: 4 }}>
+              We love you endlessly. Happy 50th, Indren! — Mum, Tesh, JD & Hiccup ❤
+            </PixelText>
+            <View style={{ marginTop: 8 }}>
+              <RetroButton testID="btn-view-memories" label="VIEW MEMORIES" onPress={onDone} color={COLORS.uiAccent} width={220} />
+            </View>
+          </View>
+        </View>
+
+        {/* camera flash */}
+        {flash > 0 ? <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(255,255,255,${flash * 0.9})`, pointerEvents: "none" as const }]} /> : null}
+      </View>
     );
   }
 
@@ -201,15 +275,6 @@ export function EndingCutscene({ onDone }: { onDone: () => void }) {
           {phase === 1 && <PixelText size={13}>Then, the TV turns back on...</PixelText>}
           {phase === 2 && <PixelText size={14} color={COLORS.coinInner}>LEVEL 50 COMPLETE</PixelText>}
           {phase === 3 && <PixelText size={16} color={COLORS.coinInner}>HAPPY 50TH BIRTHDAY DAD!</PixelText>}
-          {phase >= 5 && (
-            <View style={{ alignItems: "center" }}>
-              <PixelText size={12}>You defeated the Time Keeper.</PixelText>
-              <PixelText size={12} color={COLORS.uiTextDim}>Tap below to view all your memories.</PixelText>
-              <View style={{ marginTop: 10 }}>
-                <RetroButton testID="btn-view-memories" label="VIEW MEMORIES" onPress={onDone} color={COLORS.uiAccent} />
-              </View>
-            </View>
-          )}
         </View>
       </View>
     </View>

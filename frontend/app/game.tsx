@@ -17,10 +17,10 @@ type Phase = "intro" | "playing" | "levelComplete" | "ending" | "memories";
 
 export default function GameScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ level?: string; skipIntro?: string }>();
+  const params = useLocalSearchParams<{ level?: string; skipIntro?: string; ending?: string }>();
   const startLevel = params.level ? Math.max(1, Math.min(10, parseInt(params.level, 10))) : 1;
   const [level, setLevel] = useState<number>(startLevel);
-  const [phase, setPhase] = useState<Phase>(params.skipIntro === "1" ? "playing" : "intro");
+  const [phase, setPhase] = useState<Phase>(params.ending === "1" ? "ending" : params.skipIntro === "1" ? "playing" : "intro");
   const [coinCount, setCoinCount] = useState(0);
   const [justCollected, setJustCollected] = useState<number | null>(null);
 
