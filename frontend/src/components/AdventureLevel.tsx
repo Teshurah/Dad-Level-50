@@ -11,6 +11,7 @@ import { ADVENTURE_LEVELS, Rect, NPCWho } from "../game/levels";
 import { playSfx } from "../game/audio";
 import { WORLD, HICCUP_COOLDOWN_MS } from "../game/world-assets";
 import { loadProgress } from "../game/memories";
+import { MemoryUnlock } from "./MemoryUnlock";
 
 const SPEED = 170;
 const NPC_WALK_SPEED = 120;
@@ -92,6 +93,12 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   const [health, setHealth] = useState(3);
   const [coinTaken, setCoinTaken] = useState(false);
   const coinTakenRef = useRef(false);
+  const [showMemory, setShowMemory] = useState(false);
+  const pausedRef = useRef(false);
+  const notesTotal = cfg.collectibles?.length ?? 0;
+  const notesTakenRef = useRef<boolean[]>((cfg.collectibles ?? []).map(() => false));
+  const [noteCount, setNoteCount] = useState(0);
+  const noteCountRef = useRef(0);
   const [chestOpened, setChestOpened] = useState(false);
   const chestOpenedRef = useRef(false);
   const [dialog, setDialog] = useState<{ speaker: string; text: string; color?: string } | null>(null);
@@ -175,6 +182,11 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
       const now = Date.now();
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+
+      if (pausedRef.current) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
 
       const v = joyRef.current;
       const mag = Math.hypot(v.x, v.y);
@@ -332,14 +344,35 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         }
       }
 
+      // ---- music note collectibles (coin appears once all are found)
+      if (cfg.collectibles && noteCountRef.current < notesTotal) {
+        cfg.collectibles.forEach((c, i) => {
+          if (notesTakenRef.current[i]) return;
+          if (Math.hypot(c.x + 10 - (pos.current.x + PLAYER_W / 2), c.y + 14 - (pos.current.y + PLAYER_H - 10)) < 48) {
+            notesTakenRef.current[i] = true;
+            noteCountRef.current += 1;
+            setNoteCount(noteCountRef.current);
+            playSfx("coin");
+            if (noteCountRef.current >= notesTotal) {
+              showDialog({ speaker: "TESH", text: "That's the whole melody! Look — the Memory Coin appeared on the piano!", color: COLORS.teshShirt }, 3600);
+            }
+          }
+        });
+      }
+
       // ---- coin pickup
-      if (!coinTakenRef.current && (!cfg.coinInChest || chestOpenedRef.current)) {
+      if (
+        !coinTakenRef.current &&
+        (!cfg.coinInChest || chestOpenedRef.current) &&
+        (!cfg.collectibles || noteCountRef.current >= notesTotal)
+      ) {
         const cBox = { x: cfg.coin.x - 8, y: cfg.coin.y - 8, w: 48, h: 48 };
         if (intersects(pBox, cBox)) {
           coinTakenRef.current = true;
           setCoinTaken(true);
           playSfx("coin");
-          showDialog({ speaker: "MEMORY COIN", text: "You collected a Memory Coin! Now find the " + (cfg.exitStyle === "door" ? "door" : "portal") + "!", color: COLORS.coinOuter }, 3000);
+          pausedRef.current = true;
+          setShowMemory(true);
         }
       }
 
@@ -405,7 +438,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   useEffect(() => {
     if (!cfg.timeLimit) return;
     const iv = setInterval(() => {
-      if (doneRef.current) return;
+      if (doneRef.current || pausedRef.current) return;
       setTimeLeft((t) => {
         if (t <= 1) {
           showDialog({ speaker: "TIME KEEPER", text: "TIME'S UP! Back to the start with you!", color: COLORS.grassHopper }, 2500);
@@ -523,7 +556,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
     }
   }
 
-  const coinVisible = !coinTaken && (!cfg.coinInChest || chestOpened);
+  const coinVisible = !coinTaken && (!cfg.coinInChest || chestOpened) && (!cfg.collectibles || noteCount >= notesTotal);
   const now = Date.now();
 
   return (
@@ -609,6 +642,25 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
             <View style={{ width: 8, height: 8, backgroundColor: coinTaken ? "#fef9ef" : "#a97142", borderRadius: 4 }} />
           </View>
           )
+        ) : cfg.exitDisguise ? (
+          /* Exit disguised as a world object — glows softly once the coin is found */
+          <View style={{ position: "absolute", left: cfg.exit.x, top: cfg.exit.y }} testID="exit-portal">
+            <Furniture type={cfg.exitDisguise} x={0} y={0} />
+            {coinTaken ? (
+              <View
+                style={{
+                  position: "absolute",
+                  left: -6,
+                  top: -6,
+                  width: FURN[cfg.exitDisguise].w + 12,
+                  height: FURN[cfg.exitDisguise].h + 12,
+                  borderWidth: 3,
+                  borderColor: "#ffe066",
+                  opacity: 0.35 + Math.abs(Math.sin(tick / 10)) * 0.6,
+                }}
+              />
+            ) : null}
+          </View>
         ) : (
           <View style={{ position: "absolute", left: cfg.exit.x, top: cfg.exit.y, opacity: coinTaken ? 1 : 0 }} testID="exit-portal">
             <PixelSprite sprite={PORTAL} pixelSize={4} />
@@ -629,6 +681,20 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
             <MiniHopper pixelSize={3} />
           </View>
         ) : null}
+
+        {/* Music note collectibles */}
+        {cfg.collectibles
+          ? cfg.collectibles.map((c, i) =>
+              notesTakenRef.current[i] ? null : (
+                <View key={`note${i}`} style={{ position: "absolute", left: c.x, top: c.y + Math.sin(tick / 7 + i) * 4 }} testID={`music-note-${i}`}>
+                  <View style={{ position: "absolute", left: -7, top: -4, width: 34, height: 36, borderRadius: 17, backgroundColor: "rgba(255,224,102,0.22)" }} />
+                  <View style={{ position: "absolute", left: 12, top: 0, width: 4, height: 20, backgroundColor: "#1a1128" }} />
+                  <View style={{ position: "absolute", left: 12, top: 0, width: 10, height: 5, backgroundColor: "#1a1128" }} />
+                  <View style={{ position: "absolute", left: 4, top: 16, width: 12, height: 9, borderRadius: 4, backgroundColor: "#1a1128" }} />
+                </View>
+              )
+            )
+          : null}
 
         {/* Memory Coin */}
         {coinVisible ? (
@@ -736,13 +802,22 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         level={level}
         health={health}
         extra={
-          cfg.timeLimit ? (
-            <View style={{ backgroundColor: COLORS.uiPanel, borderColor: COLORS.uiDanger, borderWidth: 2, paddingHorizontal: 10, paddingVertical: 6 }}>
-              <PixelText size={12} color={COLORS.uiDanger} testID="time-left">
-                TIME {timeLeft}
-              </PixelText>
-            </View>
-          ) : null
+          <>
+            {notesTotal ? (
+              <View style={{ backgroundColor: COLORS.uiPanel, borderColor: COLORS.coinOuter, borderWidth: 2, paddingHorizontal: 10, paddingVertical: 6, marginRight: 6 }}>
+                <PixelText size={12} color={COLORS.coinInner} testID="note-count">
+                  ♪ {noteCount}/{notesTotal}
+                </PixelText>
+              </View>
+            ) : null}
+            {cfg.timeLimit ? (
+              <View style={{ backgroundColor: COLORS.uiPanel, borderColor: COLORS.uiDanger, borderWidth: 2, paddingHorizontal: 10, paddingVertical: 6 }}>
+                <PixelText size={12} color={COLORS.uiDanger} testID="time-left">
+                  TIME {timeLeft}
+                </PixelText>
+              </View>
+            ) : null}
+          </>
         }
       />
 
@@ -754,6 +829,22 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
       ) : null}
 
       {dialog ? <DialogBubble speaker={dialog.speaker} text={dialog.text} color={dialog.color} /> : null}
+
+      {showMemory ? (
+        <MemoryUnlock
+          level={level}
+          onContinue={() => {
+            setShowMemory(false);
+            pausedRef.current = false;
+            showDialog(
+              cfg.exitDisguise
+                ? { speaker: "TIME KEEPER", text: "The way out is HIDDEN somewhere in this world, Player 1. Look for something... unusual.", color: COLORS.grassHopper }
+                : { speaker: "MEMORY COIN", text: "Memory saved! Now find the " + (cfg.exitStyle === "door" ? "door" : "portal") + "!", color: COLORS.coinOuter },
+              3600
+            );
+          }}
+        />
+      ) : null}
 
       <Pressable onPress={onExit} testID="btn-exit-level" style={styles.quitBtn}>
         <PixelText size={10}>QUIT</PixelText>

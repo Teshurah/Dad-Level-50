@@ -29,7 +29,15 @@ export type FurnType =
   | "chest"
   | "photo"
   | "palm"
-  | "clockDecal";
+  | "clockDecal"
+  | "braai"
+  | "stump"
+  | "gate"
+  | "arch"
+  | "piano"
+  | "guitar"
+  | "amp"
+  | "sign";
 
 export const FURN: Record<FurnType, { w: number; h: number; solid: boolean }> = {
   couch: { w: 132, h: 56, solid: true },
@@ -53,6 +61,14 @@ export const FURN: Record<FurnType, { w: number; h: number; solid: boolean }> = 
   photo: { w: 40, h: 50, solid: false },
   palm: { w: 70, h: 88, solid: true },
   clockDecal: { w: 60, h: 60, solid: false },
+  braai: { w: 56, h: 52, solid: true },
+  stump: { w: 66, h: 58, solid: false },
+  gate: { w: 72, h: 60, solid: false },
+  arch: { w: 74, h: 64, solid: false },
+  piano: { w: 100, h: 62, solid: true },
+  guitar: { w: 36, h: 58, solid: true },
+  amp: { w: 60, h: 56, solid: false },
+  sign: { w: 44, h: 52, solid: true },
 };
 
 const PRESENT_COLORS = [
@@ -293,6 +309,112 @@ function renderInner(type: FurnType, w: number, h: number, variant: number, open
           <View style={{ position: "absolute", left: 0, top: 0, width: w, height: h, borderRadius: w / 2, backgroundColor: "#f4e04d", borderWidth: 4, borderColor: "#a97b00" }} />
           <View style={{ position: "absolute", left: w / 2 - 2, top: 8, width: 4, height: h / 2 - 6, backgroundColor: "#1a1128" }} />
           <View style={{ position: "absolute", left: w / 2 - 2, top: h / 2 - 2, width: w / 3, height: 4, backgroundColor: "#1a1128" }} />
+        </>
+      );
+    case "braai":
+      return (
+        <>
+          {/* smoke puffs */}
+          <View style={{ position: "absolute", left: w / 2 - 6, top: -14, width: 10, height: 8, backgroundColor: "rgba(200,200,210,0.55)", borderRadius: 4 }} />
+          <View style={{ position: "absolute", left: w / 2 + 4, top: -24, width: 8, height: 7, backgroundColor: "rgba(200,200,210,0.4)", borderRadius: 4 }} />
+          {/* drum body */}
+          <View style={{ position: "absolute", left: 2, top: 8, width: w - 4, height: 24, backgroundColor: "#2b2b30", borderWidth: 3, borderColor: "#151518", borderRadius: 6 }} />
+          {/* fire glow + coals */}
+          <View style={{ position: "absolute", left: 8, top: 12, width: w - 16, height: 8, backgroundColor: "#e0662e" }} />
+          <View style={{ position: "absolute", left: 12, top: 13, width: 8, height: 5, backgroundColor: "#ffb03a" }} />
+          <View style={{ position: "absolute", left: w - 24, top: 13, width: 8, height: 5, backgroundColor: "#ffb03a" }} />
+          {/* grill lines */}
+          <View style={{ position: "absolute", left: 8, top: 16, width: w - 16, height: 2, backgroundColor: "#151518" }} />
+          <View style={{ position: "absolute", left: 8, top: 20, width: w - 16, height: 2, backgroundColor: "#151518" }} />
+          {/* legs */}
+          <View style={{ position: "absolute", left: 10, top: 32, width: 5, height: h - 38, backgroundColor: "#151518" }} />
+          <View style={{ position: "absolute", right: 10, top: 32, width: 5, height: h - 38, backgroundColor: "#151518" }} />
+        </>
+      );
+    case "stump":
+      return (
+        <>
+          {/* hollow tree stump */}
+          <View style={{ position: "absolute", left: 0, top: 6, width: w, height: h - 12, backgroundColor: "#6b3f2a", borderRadius: 12, borderWidth: 3, borderColor: "#4a2c1a" }} />
+          <View style={{ position: "absolute", left: 8, top: 12, width: w - 16, height: h - 26, backgroundColor: "#8b5a2b", borderRadius: 10 }} />
+          <View style={{ position: "absolute", left: 16, top: 18, width: w - 32, height: h - 38, backgroundColor: "#1a1128", borderRadius: 8 }} />
+          {/* mushroom */}
+          <View style={{ position: "absolute", left: 6, top: 0, width: 12, height: 8, backgroundColor: "#c1272d", borderRadius: 4 }} />
+          <View style={{ position: "absolute", left: 10, top: 7, width: 4, height: 6, backgroundColor: "#fef9ef" }} />
+        </>
+      );
+    case "gate":
+      return (
+        <>
+          {/* posts */}
+          <View style={{ position: "absolute", left: 0, top: 0, width: 10, height: h, backgroundColor: "#6b3f2a", borderWidth: 2, borderColor: "#4a2c1a" }} />
+          <View style={{ position: "absolute", right: 0, top: 0, width: 10, height: h, backgroundColor: "#6b3f2a", borderWidth: 2, borderColor: "#4a2c1a" }} />
+          {/* planks slightly ajar */}
+          {[0, 1, 2].map((p) => (
+            <View key={p} style={{ position: "absolute", left: 8, top: 8 + p * 16, width: w - 20, height: 10, backgroundColor: "#8b5a2b", borderWidth: 2, borderColor: "#5c3a1c", transform: [{ rotate: "-2deg" }] }} />
+          ))}
+          <View style={{ position: "absolute", left: w / 2 - 3, top: 6, width: 6, height: h - 12, backgroundColor: "#4a2c1a" }} />
+        </>
+      );
+    case "arch":
+      return (
+        <>
+          {/* stone archway */}
+          <View style={{ position: "absolute", left: 0, top: 10, width: 14, height: h - 10, backgroundColor: "#8a8494", borderWidth: 2, borderColor: "#5c5766" }} />
+          <View style={{ position: "absolute", right: 0, top: 10, width: 14, height: h - 10, backgroundColor: "#8a8494", borderWidth: 2, borderColor: "#5c5766" }} />
+          <View style={{ position: "absolute", left: 0, top: 0, width: w, height: 14, backgroundColor: "#9a94a6", borderWidth: 2, borderColor: "#5c5766" }} />
+          <View style={{ position: "absolute", left: 14, top: 14, width: w - 28, height: h - 14, backgroundColor: "#241c3f" }} />
+          <View style={{ position: "absolute", left: 3, top: 20, width: 8, height: 6, backgroundColor: "#6d6875" }} />
+          <View style={{ position: "absolute", right: 3, top: 34, width: 8, height: 6, backgroundColor: "#6d6875" }} />
+        </>
+      );
+    case "piano":
+      return (
+        <>
+          <View style={{ position: "absolute", left: 0, top: 0, width: w, height: h - 6, backgroundColor: "#1f1a24", borderWidth: 3, borderColor: "#0d0a10" }} />
+          <View style={{ position: "absolute", left: 5, top: 5, width: w - 10, height: 6, backgroundColor: "#3a3242" }} />
+          {/* keys */}
+          <View style={{ position: "absolute", left: 6, top: h - 26, width: w - 12, height: 16, backgroundColor: "#fef9ef" }} />
+          {Array.from({ length: 8 }).map((_, k) => (
+            <View key={k} style={{ position: "absolute", left: 10 + k * 10, top: h - 26, width: 4, height: 9, backgroundColor: "#1a1128" }} />
+          ))}
+        </>
+      );
+    case "guitar":
+      return (
+        <>
+          {/* body */}
+          <View style={{ position: "absolute", left: 2, top: h - 32, width: w - 4, height: 26, backgroundColor: "#a9611f", borderRadius: 12, borderWidth: 3, borderColor: "#6b3f14" }} />
+          <View style={{ position: "absolute", left: w / 2 - 5, top: h - 24, width: 10, height: 10, backgroundColor: "#3a2517", borderRadius: 5 }} />
+          {/* neck */}
+          <View style={{ position: "absolute", left: w / 2 - 3, top: 4, width: 6, height: h - 32, backgroundColor: "#5c3a1c" }} />
+          <View style={{ position: "absolute", left: w / 2 - 5, top: 0, width: 10, height: 8, backgroundColor: "#3a2517" }} />
+          {/* strings */}
+          <View style={{ position: "absolute", left: w / 2 - 1, top: 6, width: 2, height: h - 18, backgroundColor: "#d8dde3" }} />
+        </>
+      );
+    case "amp":
+      return (
+        <>
+          <View style={{ position: "absolute", left: 0, top: 0, width: w, height: h - 4, backgroundColor: "#2b2b30", borderWidth: 3, borderColor: "#151518" }} />
+          {/* speaker grill */}
+          <View style={{ position: "absolute", left: 8, top: 14, width: w - 16, height: h - 26, backgroundColor: "#1a1128" }}>
+            {Array.from({ length: 3 }).map((_, r) => (
+              <View key={r} style={{ position: "absolute", left: 3, top: 3 + r * 8, width: w - 22, height: 3, backgroundColor: "#3a3242" }} />
+            ))}
+          </View>
+          {/* knobs */}
+          <View style={{ position: "absolute", left: 8, top: 5, width: 6, height: 6, borderRadius: 3, backgroundColor: "#f4c430" }} />
+          <View style={{ position: "absolute", left: 20, top: 5, width: 6, height: 6, borderRadius: 3, backgroundColor: "#9aa3ad" }} />
+        </>
+      );
+    case "sign":
+      return (
+        <>
+          <View style={{ position: "absolute", left: w / 2 - 4, top: 20, width: 8, height: h - 24, backgroundColor: "#6b3f2a" }} />
+          <View style={{ position: "absolute", left: 0, top: 0, width: w, height: 26, backgroundColor: "#a97142", borderWidth: 3, borderColor: "#5c3a1c" }} />
+          <View style={{ position: "absolute", left: 6, top: 7, width: w - 12, height: 3, backgroundColor: "#5c3a1c" }} />
+          <View style={{ position: "absolute", left: 6, top: 14, width: w - 18, height: 3, backgroundColor: "#5c3a1c" }} />
         </>
       );
     default:

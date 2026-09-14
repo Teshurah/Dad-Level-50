@@ -59,37 +59,37 @@ export const MEMORIES: Memory[] = [
   {
     id: "memory_06",
     level: 6,
-    title: "MEMORY LANE",
-    message:
-      "The little moments that meant everything. [ADD FAMILY MEMORY HERE - childhood photo memory]",
+    title: "BRAAI NIGHTS",
+    message: "A proper family braai — fire crackling, everyone gathered outside, and the dog parked RIGHT next to the braai as always. Best smell in the world.",
+    photo: require("../../assets/photos/m6.jpg"),
   },
   {
     id: "memory_07",
     level: 7,
-    title: "TREASURE OF SUMMER",
-    message:
-      "Beaches, sunburns and ice-cream drips. [ADD FAMILY MEMORY HERE - favorite holiday]",
+    title: "THE ZOO DAY",
+    message: "Our day at the zoo — Mum took this one. Official family photographer strikes again. The animals were cool, but this crew is cooler.",
+    photo: require("../../assets/photos/m7.jpg"),
   },
   {
     id: "memory_08",
     level: 8,
-    title: "TIME FLIES",
-    message:
-      "50 years around the sun. Every second worth it. [ADD FAMILY MEMORY HERE - a special anniversary]",
+    title: "THE EXPERIENCED TRAIL",
+    message: "The hike that never ended... because Dad took us on the EXPERIENCED trail. Our legs still remember. Worth every step.",
+    photo: require("../../assets/photos/m8.jpg"),
   },
   {
     id: "memory_09",
     level: 9,
-    title: "THE HERO WE KNOW",
-    message:
-      "Every family needs a hero. Ours has always been you. [ADD FAMILY MEMORY HERE - a proud moment]",
+    title: "JAM SESSIONS",
+    message: "Dad and Tesh making music together — like always. Some families watch TV; ours starts a band in the lounge.",
+    photo: require("../../assets/photos/m9.jpg"),
   },
   {
     id: "memory_10",
     level: 10,
-    title: "PLAYER ONE",
-    message:
-      "You didn't just play the game — you WON it. Happy 50th, Dad. [ADD FAMILY MEMORY HERE - a personal message from the family]",
+    title: "SUNDAY LUNCH",
+    message: "Our most recent family pic — lunch out after church, everyone together. The greatest treasure was never the coins. It was this.",
+    photo: require("../../assets/photos/m10.jpg"),
   },
 ];
 

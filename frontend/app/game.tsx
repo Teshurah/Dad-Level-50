@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Pressable, Dimensions } from "react-native";
+import { View, StyleSheet, Pressable, Dimensions, Image } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { StatusBar } from "expo-status-bar";
@@ -93,21 +93,35 @@ function LevelRouter({ level, onComplete, onExit }: { level: number; onComplete:
 function LevelCompleteScreen({ level, onNext, onExit, isLast }: { level: number; onNext: () => void; onExit: () => void; isLast: boolean }) {
   const { width } = Dimensions.get("window");
   const memory = MEMORIES.find((m) => m.level === level);
+  // Levels 3 (racing) & 10 (boss) have no in-level coin pickup, so the full
+  // memory reveal happens here; other levels already showed the MemoryUnlock scene.
+  const showFull = level === 3 || level === 10;
   return (
     <View style={styles.completeContainer} testID="level-complete-screen">
-      <View style={[styles.completePanel, { width: Math.min(width * 0.7, 520) }]}>
-        <PixelText size={22} color={COLORS.coinInner}>LEVEL {level} COMPLETE!</PixelText>
-        <View style={{ marginVertical: 14 }}>
-          <PixelSprite sprite={COIN} pixelSize={6} />
+      <View style={[styles.completePanel, { width: Math.min(width * 0.74, 560) }]}>
+        <PixelText size={20} color={COLORS.coinInner}>LEVEL {level} COMPLETE!</PixelText>
+        <View style={{ marginVertical: 10 }}>
+          <PixelSprite sprite={COIN} pixelSize={5} />
         </View>
-        <PixelText size={14} color={COLORS.uiText}>{memory?.title ?? "MEMORY UNLOCKED"}</PixelText>
-        <View style={{ height: 12 }} />
-        <View style={{ backgroundColor: COLORS.uiBg, padding: 10, borderWidth: 2, borderColor: COLORS.uiTextDim, maxWidth: 460 }}>
-          <PixelText size={10} color={COLORS.uiText} style={{ textTransform: "none" as any, letterSpacing: 1 }}>
-            {memory?.message ?? ""}
-          </PixelText>
-        </View>
-        <View style={{ height: 18 }} />
+        {showFull ? (
+          <View style={{ flexDirection: "row", alignItems: "center", maxWidth: 500 }}>
+            {memory?.photo ? (
+              <Image source={memory.photo} style={{ width: 130, height: 96, borderWidth: 3, borderColor: COLORS.coinOuter, marginRight: 12 }} resizeMode="cover" />
+            ) : null}
+            <View style={{ flex: 1 }}>
+              <PixelText size={12} color={COLORS.uiText}>{memory?.title ?? "MEMORY UNLOCKED"}</PixelText>
+              <PixelText size={9} color={COLORS.uiText} style={{ textTransform: "none" as any, letterSpacing: 1, marginTop: 6 }}>
+                {memory?.message ?? ""}
+              </PixelText>
+            </View>
+          </View>
+        ) : (
+          <>
+            <PixelText size={13} color={COLORS.uiText}>{memory?.title ?? "MEMORY UNLOCKED"}</PixelText>
+            <PixelText size={9} color={COLORS.uiTextDim} style={{ marginTop: 6 }}>SAVED TO THE MEMORY VAULT</PixelText>
+          </>
+        )}
+        <View style={{ height: 14 }} />
         <View style={{ flexDirection: "row" }}>
           <RetroButton
             testID="btn-next-level"

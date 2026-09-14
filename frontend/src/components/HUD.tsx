@@ -48,10 +48,10 @@ export function HUD({
         </View>
       </View>
       <View style={styles.hudRight}>
-        <View style={[styles.hudPanel, { flexDirection: "row", alignItems: "center" }]}>
+        {extra}
+        <View style={[styles.hudPanel, { flexDirection: "row", alignItems: "center", marginRight: 60 }]}>
           {hearts}
         </View>
-        {extra}
       </View>
     </View>
   );

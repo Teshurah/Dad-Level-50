@@ -8,6 +8,7 @@ import { GameControls } from "./Controls";
 import { HUD, DialogBubble } from "./HUD";
 import { WORLD } from "../game/world-assets";
 import { playSfx } from "../game/audio";
+import { MemoryUnlock } from "./MemoryUnlock";
 
 /**
  * LEVEL 5 — CROCWORLD CROSSING: jungle crossy-road.
@@ -49,6 +50,8 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
   const [health, setHealth] = useState(3);
   const [coinTaken, setCoinTaken] = useState(false);
   const coinRef = useRef(false);
+  const [showMemory, setShowMemory] = useState(false);
+  const pausedRef = useRef(false);
   const [dialog, setDialog] = useState<{ speaker: string; text: string; color?: string } | null>(null);
   const coinPos = { x: 60, y: 120 + 3 * LANE + 16 }; // tucked far left on a lizard trail
   const hiccupHome = { x: coinPos.x + 46, y: coinPos.y + 4 }; // hiding right next to the coin
@@ -69,6 +72,10 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
       const now = Date.now();
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      if (pausedRef.current) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const v = joyRef.current;
       const mag = Math.hypot(v.x, v.y);
       movingRef.current = mag > 0.05;
@@ -141,6 +148,8 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
         coinRef.current = true;
         setCoinTaken(true);
         playSfx("coin");
+        pausedRef.current = true;
+        setShowMemory(true);
       }
       // portal at top (appears with coin)
       if (coinRef.current && !doneRef.current && pos.current.y < 70 && Math.abs(pos.current.x + PW / 2 - W / 2) < 70) {
@@ -230,6 +239,17 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
         </View>
       ) : null}
       {dialog ? <DialogBubble speaker={dialog.speaker} text={dialog.text} color={dialog.color} /> : null}
+      {showMemory ? (
+        <MemoryUnlock
+          level={5}
+          onContinue={() => {
+            setShowMemory(false);
+            pausedRef.current = false;
+            setDialog({ speaker: "TESH", text: "Memory saved! Now cross to the far bank — the portal has appeared!", color: COLORS.teshShirt });
+            setTimeout(() => setDialog(null), 3600);
+          }}
+        />
+      ) : null}
       <Pressable onPress={onExit} testID="btn-exit-level" style={{ position: "absolute", top: 10, right: 12, backgroundColor: COLORS.uiPanel, borderWidth: 2, borderColor: COLORS.uiText, paddingHorizontal: 8, paddingVertical: 4, zIndex: 40 }}>
         <PixelText size={10}>QUIT</PixelText>
       </Pressable>

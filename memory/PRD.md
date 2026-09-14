@@ -24,10 +24,10 @@ The player controls Dad (free 4-direction movement, slightly-angled overhead vie
 3. Top-down 3-lap racing mini-game (joystick steering + BST boost)
 4. Jungle — outdoor scrolling area, trees/bushes/rocks, slime enemies (ATK to squish)
 5. Arcade boss arena vs. living arcade machine (top-down, ATK melee, dodge projectiles)
-6. "Memory Lane" — purple photo-frame level w/ grasshopper cameo
-7. Treasure Island — beach, coin hidden in chest (INT to open)
-8. Time World — maze with 45s countdown timer
-9. "Lost Memories" — biome mash-up remix with enemies
+6. "The Backyard Braai" — grass yard, braai stand w/ smoke, outdoor table, coin HIDDEN between bushes bottom-left, exit disguised as wooden gate, 2 minions
+7. "The Zoo" — sandy paths + animal pens, escaped swooping birds, coin in the feed-box chest inside a pen (INT to open), exit disguised as stone arch
+8. "The Experienced Trail" — hiking maze (dirt floor, hedge walls, trees/rocks), 60s countdown timer, exit disguised as hollow stump
+9. "The Music Room" — wooden lounge w/ piano/guitar/amp/couch; collect all 4 music notes (♪ HUD chip) and the coin appears on the piano; exit disguised as an amp (a decoy amp also exists)
 10. Boss arena vs. **The Time Keeper (grasshopper)** — dramatic entrance (crashes down, screen shake, shockwave, 'THE TIME KEEPER' title card) then 3 phases: chase+rings / memory-orb collection (invulnerable) / frenzy
 
 ## Characters (per family specs)
@@ -53,8 +53,9 @@ Never expires, no user account required.
 - QUIT — exit to menu
 
 ## Memory System
-IDs `memory_01`..`memory_10`. Each holds title + placeholder message.
-Personal photos/messages meant to be filled in later via code edits (`/app/frontend/src/game/memories.ts`).
+IDs `memory_01`..`memory_10`. All 10 memories now have REAL photos (assets/photos/m1-m10.jpg) + personal messages (braai, zoo day, experienced trail hike, jam sessions, Sunday lunch etc.).
+MEMORY UNLOCK SCENE: collecting a coin in Adventure levels (1,2,4,6-9) or Crossy (5) PAUSES gameplay and shows a "MEMORY COIN XX UNLOCKED!" overlay (photo + message + CONTINUE) — src/components/MemoryUnlock.tsx. Levels 3 & 10 show the full memory+photo on the LEVEL COMPLETE screen instead; other levels show a slim "saved to the vault" complete screen.
+HIDDEN EXITS: portal exits are disguised as world objects (`exitDisguise` FurnType — L4 stump, L6 gate, L7 arch, L8 stump, L9 amp) and glow gold once the coin is collected. Coins tucked in sneaky spots.
 
 ## Non-Goals
 - No accounts / login / online sync
@@ -76,4 +77,4 @@ Personal photos/messages meant to be filled in later via code edits (`/app/front
 - Ending cutscene: tap-through montage of all 10 memories, then a VICTORY PHOTO scene — lounge background, family group shot + Hiccup, falling confetti, 'HAPPY 50TH BIRTHDAY INDREN!' banner, camera flash, and a sweet birthday message with VIEW MEMORIES button. Debug: /game?ending=1 jumps straight to the ending
 
 ## Known / Placeholders
-- Personal memory copy uses `[ADD FAMILY MEMORY HERE]` placeholders
+- (none — all 10 memories personalised)
