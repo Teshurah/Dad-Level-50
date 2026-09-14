@@ -66,11 +66,11 @@ Personal photos/messages meant to be filled in later via code edits (`/app/front
 - Villain: user-provided grasshopper image (assets/world/villain.png) — menu, intro cutscene, L10 boss
 - Minions: 3 grasshopper minions split from user image — replace slimes as small enemies
 - Backgrounds: painted rooms/scenes from user images — LOUNGE (Level 1 + intro cutscene backdrop), KITCHEN (Level 2), forest (Level 4), cave arena (Level 10 boss). Painted rooms use invisible collision walls matched to the furniture; exit = painted door at the bottom (glows when coin collected)
-- Hiccup the hedgehog (user's pet): met in the forest at the end of Level 4; from Level 5 the HOG button sends him rolling into enemies (kills minion / 2 dmg + knockback on boss), 20s cooldown
+- Hiccup the hedgehog (user's pet): found in Level 5 (Crocworld Crossing) hiding right next to the hidden coin — proximity triggers HICCUP + TESH dialogue and he trots beside Dad; from Level 6 the HOG button sends him rolling into enemies (kills minion / 2 dmg + knockback on boss), 20s cooldown
 - Chiptune audio: generated WAV loops (main + boss) & SFX (coin, dialog, hit, victory) via expo-audio; mute toggle on menu (persisted)
 
 ## Dialog & NPCs
-- Family dialogs shown as SPEECH BUBBLES above the speaker (top panel only for Time Keeper/narrator)
+- Family dialogs shown as SPEECH BUBBLES above the speaker (top panel only for Time Keeper/narrator); intro cutscene dialog box shows a speaker bust (top half of character, or grasshopper for Time Keeper) beside the text
 - NPCs are autonomous: wander around home points, and walk to places they mention (goTo triggers)
 - Personalities: Mum calls Dad "Indren" (never "love"); JD is a moody teenager who loves food and freaks out; Tesh is excited about games/game mechanics
 - Ending cutscene: tap-through montage of all 10 memories, then a VICTORY PHOTO scene — lounge background, family group shot + Hiccup, falling confetti, 'HAPPY 50TH BIRTHDAY INDREN!' banner, camera flash, and a sweet birthday message with VIEW MEMORIES button. Debug: /game?ending=1 jumps straight to the ending

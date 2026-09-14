@@ -72,7 +72,7 @@ export function BossLevel({ level, onComplete, onExit }: BossLevelProps) {
   const hiccupCd = useRef(0);
   const hh = useRef<{ active: boolean; x: number; y: number } | null>(null);
   useEffect(() => {
-    loadProgress().then((pr) => setHasHiccup(pr.highestLevel >= 5));
+    loadProgress().then((pr) => setHasHiccup(pr.highestLevel >= 6));
   }, []);
   const [dialog, setDialog] = useState<{ speaker: string; text: string; color?: string } | null>(null);
   const dialogTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

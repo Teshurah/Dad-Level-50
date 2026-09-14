@@ -102,11 +102,10 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   const [hasHiccup, setHasHiccup] = useState(false);
   const pet = useRef({ x: cfg.playerStart.x - 44, y: cfg.playerStart.y + 30, flip: false, moving: false });
   const hiccupCd = useRef(0);
-  const hiccupMet = useRef(false);
   const hh = useRef<{ active: boolean; x: number; y: number; tx: number; ty: number; target: number } | null>(null);
 
   useEffect(() => {
-    loadProgress().then((pr) => setHasHiccup(pr.highestLevel >= 5));
+    loadProgress().then((pr) => setHasHiccup(pr.highestLevel >= 6));
   }, []);
 
   // ---- solids
@@ -330,15 +329,6 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         } else {
           roll.x += ((roll.tx - roll.x) / rd) * 320 * dt;
           roll.y += ((roll.ty - roll.y) / rd) * 320 * dt;
-        }
-      }
-
-      // ---- meet Hiccup (forest)
-      if (cfg.hiccup && !hiccupMet.current) {
-        if (Math.hypot(cfg.hiccup.x + 20 - (pos.current.x + PLAYER_W / 2), cfg.hiccup.y + 16 - (pos.current.y + PLAYER_H)) < 110) {
-          hiccupMet.current = true;
-          playSfx("coin");
-          showDialog({ speaker: "HICCUP", text: "You found Hiccup the hedgehog! He joins the family — from the next level, press HOG to send him rolling into enemies!", color: "#c98a4b" }, 5200);
         }
       }
 
@@ -660,14 +650,6 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
             </View>
           ) : null
         )}
-
-        {/* Hiccup waiting in the forest (before he joins the family) */}
-        {cfg.hiccup && !hasHiccup ? (
-          <View style={{ position: "absolute", left: cfg.hiccup.x, top: cfg.hiccup.y }}>
-            <View style={{ position: "absolute", left: 4, top: 28, width: 32, height: 7, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 3 }} />
-            <Image source={WORLD.hiccup} style={{ width: 40, height: 32, transform: [{ translateY: Math.sin(tick / 10) * 2 }] }} resizeMode="contain" />
-          </View>
-        ) : null}
 
         {/* Hiccup trotting beside Dad */}
         {hasHiccup && !(hh.current && hh.current.active) ? (

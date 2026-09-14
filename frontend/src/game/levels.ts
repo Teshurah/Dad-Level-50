@@ -69,7 +69,6 @@ export interface AdventureConfig {
   timeLimit?: number;
   bg?: "forest" | "lounge" | "kitchen";
   enemyStyle?: "bird";
-  hiccup?: { x: number; y: number };
 }
 
 export const WALL = 26;
@@ -180,7 +179,6 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
     worldH: 1000,
     bg: "forest",
     enemyStyle: "bird",
-    hiccup: { x: 1370, y: 790 },
     floorBase: "#3d8c40",
     floorAlt: "#357a38",
     tile: 80,

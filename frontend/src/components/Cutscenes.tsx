@@ -4,7 +4,7 @@ import { COLORS } from "../game/colors";
 import { PixelText, RetroButton } from "./RetroUI";
 import { Image } from "react-native";
 import { PixelSprite, COIN } from "../game/sprites";
-import { CharacterSprite } from "./CharacterSprite";
+import { CharacterSprite, CHAR_SIZES, CharWho } from "./CharacterSprite";
 import { WORLD } from "../game/world-assets";
 import { MEMORIES } from "../game/memories";
 import { playSfx } from "../game/audio";
@@ -14,6 +14,7 @@ const SCRIPT: {
   text: string;
   speaker?: string;
   color?: string;
+  who?: CharWho | "hopper";
   showFamily?: boolean;
   showTV?: boolean;
   showHopper?: boolean;
@@ -25,9 +26,27 @@ const SCRIPT: {
   { bg: [COLORS.skyNight, COLORS.uiBg], text: "PLAYER ONE HAS BEEN CHOSEN.", speaker: "???", color: COLORS.uiDanger, showTV: true },
   { bg: [COLORS.skyNight, COLORS.uiBg], text: "The TV pulls us in... all four of us are sucked into the game world!", showFamily: true },
   { bg: [COLORS.skyNight, COLORS.grass], text: "A giant grasshopper appears. He calls himself THE TIME KEEPER.", showHopper: true },
-  { bg: [COLORS.skyNight, COLORS.grass], text: "Dad, you are PLAYER 1. Complete 10 levels. Collect 10 Memory Coins. Reach LEVEL 50 to escape.", speaker: "TIME KEEPER", color: COLORS.grassHopper, showHopper: true },
-  { bg: [COLORS.skyDay, "#a3d9ff"], text: "Ready, Dad? We're INSIDE a game. This is going to be AWESOME — let's win this thing!", speaker: "TESH", color: COLORS.teshShirt, showFamily: true },
+  { bg: [COLORS.skyNight, COLORS.grass], text: "Dad, you are PLAYER 1. Complete 10 levels. Collect 10 Memory Coins. Reach LEVEL 50 to escape.", speaker: "TIME KEEPER", color: COLORS.grassHopper, who: "hopper", showHopper: true },
+  { bg: [COLORS.skyDay, "#a3d9ff"], text: "Ready, Dad? We're INSIDE a game. This is going to be AWESOME — let's win this thing!", speaker: "TESH", color: COLORS.teshShirt, who: "tesh", showFamily: true },
 ];
+
+// Speaker bust shown beside the dialog text — only the top half of the character
+function SpeakerBust({ who }: { who: CharWho | "hopper" }) {
+  if (who === "hopper") {
+    return (
+      <View style={styles.bust}>
+        <Image source={WORLD.villain} style={{ width: 92, height: 66, marginBottom: -30 }} resizeMode="cover" />
+      </View>
+    );
+  }
+  const { w } = CHAR_SIZES[who];
+  const scale = 1.6;
+  return (
+    <View style={[styles.bust, { width: w * scale + 16 }]}>
+      <CharacterSprite who={who} scale={scale} />
+    </View>
+  );
+}
 
 export function IntroCutscene({ onDone }: { onDone: () => void }) {
   const { width, height } = Dimensions.get("window");
@@ -86,10 +105,13 @@ export function IntroCutscene({ onDone }: { onDone: () => void }) {
             <PixelText size={11}>{scene.speaker}</PixelText>
           </View>
         ) : null}
-        <View style={{ padding: 12 }}>
-          <PixelText size={13}>{scene.text}</PixelText>
-          <View style={{ alignItems: "flex-end", marginTop: 6 }}>
-            <PixelText size={9} color={COLORS.uiTextDim}>TAP TO CONTINUE ({i + 1}/{SCRIPT.length})</PixelText>
+        <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
+          {scene.who ? <SpeakerBust who={scene.who} /> : null}
+          <View style={{ padding: 12, flex: 1 }}>
+            <PixelText size={13}>{scene.text}</PixelText>
+            <View style={{ alignItems: "flex-end", marginTop: 6 }}>
+              <PixelText size={9} color={COLORS.uiTextDim}>TAP TO CONTINUE ({i + 1}/{SCRIPT.length})</PixelText>
+            </View>
           </View>
         </View>
       </View>
@@ -304,6 +326,13 @@ const styles = StyleSheet.create({
     marginTop: -3,
     borderWidth: 2,
     borderColor: COLORS.uiText,
+  },
+  bust: {
+    height: 62,
+    overflow: "hidden",
+    justifyContent: "flex-start",
+    alignItems: "center",
+    marginLeft: 10,
   },
   skipBtn: {
     position: "absolute",

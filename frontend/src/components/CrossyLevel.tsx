@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Pressable, Dimensions } from "react-native";
+import { View, StyleSheet, Pressable, Dimensions, Image } from "react-native";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
 import { PixelSprite, COIN, PORTAL } from "../game/sprites";
 import { CharacterSprite, CHAR_SIZES, CharDir } from "./CharacterSprite";
 import { GameControls } from "./Controls";
 import { HUD, DialogBubble } from "./HUD";
+import { WORLD } from "../game/world-assets";
 import { playSfx } from "../game/audio";
 
 /**
@@ -50,6 +51,10 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
   const coinRef = useRef(false);
   const [dialog, setDialog] = useState<{ speaker: string; text: string; color?: string } | null>(null);
   const coinPos = { x: 60, y: 120 + 3 * LANE + 16 }; // tucked far left on a lizard trail
+  const hiccupHome = { x: coinPos.x + 46, y: coinPos.y + 4 }; // hiding right next to the coin
+  const hiccupFound = useRef(false);
+  const [hiccupJoined, setHiccupJoined] = useState(false);
+  const pet = useRef({ x: hiccupHome.x, y: hiccupHome.y, flip: false, moving: false });
 
   useEffect(() => {
     setDialog({ speaker: "JD", text: "CROCWORLD?! Dad these crocs look HUNGRY. Cross the rivers — and find that coin!", color: COLORS.jdShirt });
@@ -105,6 +110,32 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
           }
         });
       });
+      // hiccup found next to the coin
+      if (!hiccupFound.current && Math.hypot(hiccupHome.x + 20 - (pos.current.x + PW / 2), hiccupHome.y + 16 - feetY) < 64) {
+        hiccupFound.current = true;
+        setHiccupJoined(true);
+        playSfx("coin");
+        setDialog({ speaker: "HICCUP", text: "Squeak squeak!! It's HICCUP! He was hiding from the crocs right next to the coin!", color: "#c98a4b" });
+        setTimeout(() => {
+          setDialog({ speaker: "TESH", text: "HICCUP?! How did YOU get in here?! He's coming with us — from the next level press HOG to send him rolling into enemies!", color: COLORS.teshShirt });
+          setTimeout(() => setDialog(null), 5200);
+        }, 4200);
+      }
+      // hiccup trots beside Dad once found
+      if (hiccupFound.current) {
+        const tx = pos.current.x - 40;
+        const ty = pos.current.y + PH - 30;
+        const pdx = tx - pet.current.x;
+        const pdy = ty - pet.current.y;
+        const pd = Math.hypot(pdx, pdy);
+        pet.current.moving = pd > 6;
+        if (pd > 6) {
+          const step = Math.min(pd, (pd > 160 ? 320 : 200) * dt);
+          pet.current.x += (pdx / pd) * step;
+          pet.current.y += (pdy / pd) * step;
+          if (Math.abs(pdx) > 3) pet.current.flip = pdx < 0;
+        }
+      }
       // coin
       if (!coinRef.current && Math.hypot(coinPos.x + 16 - pos.current.x - PW / 2, coinPos.y + 16 - feetY) < 42) {
         coinRef.current = true;
@@ -162,6 +193,30 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
         <View style={{ position: "absolute", left: W / 2 - 20, top: 14, opacity: coinTaken ? 1 : 0 }} testID="exit-portal">
           <PixelSprite sprite={PORTAL} pixelSize={4} />
         </View>
+        {/* Hiccup — hiding next to the coin, then trotting beside Dad */}
+        {!hiccupJoined ? (
+          <View style={{ position: "absolute", left: hiccupHome.x, top: hiccupHome.y }}>
+            <View style={{ position: "absolute", left: 4, top: 28, width: 32, height: 7, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 3 }} />
+            <Image source={WORLD.hiccup} style={{ width: 40, height: 32, transform: [{ translateY: Math.sin(tick / 10) * 2 }] }} resizeMode="contain" />
+          </View>
+        ) : (
+          <View style={{ position: "absolute", left: pet.current.x, top: pet.current.y }}>
+            <View style={{ position: "absolute", left: 3, top: 24, width: 28, height: 6, backgroundColor: "rgba(0,0,0,0.22)", borderRadius: 3 }} />
+            <Image
+              source={WORLD.hiccup}
+              style={{
+                width: 34,
+                height: 28,
+                transform: [
+                  { scaleX: pet.current.flip ? -1 : 1 },
+                  { translateY: pet.current.moving ? Math.abs(Math.sin(tick / 3)) * -4 : Math.sin(tick / 12) * 1.5 },
+                  { rotate: pet.current.moving ? `${Math.sin(tick / 3) * 8}deg` : "0deg" },
+                ],
+              }}
+              resizeMode="contain"
+            />
+          </View>
+        )}
         {/* player */}
         <View style={{ position: "absolute", left: pos.current.x, top: pos.current.y }} testID="player-dad">
           <CharacterSprite who="dad" moving={movingRef.current} tick={tick} flip={flipRef.current} dir={dirRef.current} />
