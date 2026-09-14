@@ -11,6 +11,7 @@ export const WORLD = {
   loungeBg: require("../../assets/world/lounge_bg.png"),
   kitchenBg: require("../../assets/world/kitchen_bg.png"),
   caveBg: require("../../assets/world/cave_bg.png"),
+  titleBg: require("../../assets/world/title_bg.jpg"),
 };
 
 export const HICCUP_COOLDOWN_MS = 20000;

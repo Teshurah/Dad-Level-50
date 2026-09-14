@@ -68,6 +68,7 @@ export interface AdventureConfig {
   hopperCameo?: { x: number; y: number };
   timeLimit?: number;
   bg?: "forest" | "lounge" | "kitchen";
+  enemyStyle?: "bird";
   hiccup?: { x: number; y: number };
 }
 
@@ -120,7 +121,7 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { who: "jd", x: 330, y: 560, wander: 50, dialog: "Ugh, we got sucked into a game... wait. WAIT. Is that a REAL Memory Coin?! OKAY FREAKING OUT A LITTLE." },
     ],
     playerStart: { x: 490, y: 560 },
-    coin: { x: 630, y: 300 },
+    coin: { x: 120, y: 650 },
     exit: { x: 570, y: 730, w: 115, h: 66 },
     exitStyle: "door",
     triggers: [
@@ -161,7 +162,7 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { who: "jd", x: 300, y: 300, dialog: "Digital snacks taste like NOTHING. This game is broken and I'm literally starving." },
     ],
     playerStart: { x: 500, y: 690 },
-    coin: { x: 750, y: 665 },
+    coin: { x: 110, y: 690 },
     exit: { x: 570, y: 730, w: 115, h: 66 },
     exitStyle: "door",
     triggers: [
@@ -174,10 +175,11 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
 
   // ---------- LEVEL 4: INTO THE WILD (JUNGLE) ----------
   4: {
-    name: "INTO THE WILD",
+    name: "THE BIRD PARK",
     worldW: 1600,
     worldH: 1000,
     bg: "forest",
+    enemyStyle: "bird",
     hiccup: { x: 1370, y: 790 },
     floorBase: "#3d8c40",
     floorAlt: "#357a38",
@@ -192,13 +194,13 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { who: "jd", x: 210, y: 300, dialog: "If a slime touches me I am DELETING this game. I mean it." },
     ],
     playerStart: { x: 100, y: 480 },
-    coin: { x: 1420, y: 480 },
+    coin: { x: 1500, y: 110 },
     exit: { x: 1480, y: 850, w: 64, h: 60 },
     exitStyle: "portal",
     triggers: [
-      { x: 60, y: 380, w: 260, h: 260, speaker: "MUM", text: "Watch out for the slimes, Indren! Get close and press ATK to squish them!", who: "mum" },
-      { x: 700, y: 350, w: 300, h: 300, speaker: "TESH", text: "Slimes are the classic starter enemy — you've got this, Dad! I'll scout by that bush.", who: "tesh", goTo: { x: 900, y: 400 } },
-      { x: 1200, y: 350, w: 300, h: 300, speaker: "JD", text: "SLIMES?! WHY are there slimes?! I'm... gonna guard this tree. Way over there. Far away.", who: "jd", goTo: { x: 1180, y: 340 } },
+      { x: 60, y: 380, w: 260, h: 260, speaker: "MUM", text: "A bird park, Indren! But these pixel birds dive-bomb — dodge them or press ATK!", who: "mum" },
+      { x: 700, y: 350, w: 300, h: 300, speaker: "TESH", text: "A whole bird park level! Watch the swooping ones, Dad — I'll scout by that bush.", who: "tesh", goTo: { x: 900, y: 400 } },
+      { x: 1200, y: 350, w: 300, h: 300, speaker: "JD", text: "WHY are the birds ATTACKING?! I'm... gonna guard this tree. Way over there. Far away.", who: "jd", goTo: { x: 1180, y: 340 } },
     ],
     enemies: [
       { x: 600, y: 400, range: 120 },
@@ -234,7 +236,7 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { who: "jd", x: 660, y: 260, dialog: "Was I ever this small?? Embarrassing. Delete that photo. Immediately." },
     ],
     playerStart: { x: 100, y: 400 },
-    coin: { x: 1080, y: 300 },
+    coin: { x: 170, y: 130 },
     exit: { x: 1290, y: 600, w: 64, h: 60 },
     exitStyle: "portal",
     triggers: [
@@ -361,7 +363,7 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { who: "jd", x: 210, y: 300, dialog: "One more coin, then the BIG BUG FIGHT. I'm not scared. YOU'RE scared." },
     ],
     playerStart: { x: 110, y: 480 },
-    coin: { x: 1350, y: 500 },
+    coin: { x: 220, y: 900 },
     exit: { x: 1390, y: 120, w: 64, h: 60 },
     exitStyle: "portal",
     triggers: [

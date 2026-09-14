@@ -9,6 +9,7 @@ import { PixelSprite, COIN } from "../src/game/sprites";
 import { AdventureLevel } from "../src/components/AdventureLevel";
 import { RacingLevel } from "../src/components/RacingLevel";
 import { BossLevel } from "../src/components/BossLevel";
+import { CrossyLevel } from "../src/components/CrossyLevel";
 import { IntroCutscene, EndingCutscene } from "../src/components/Cutscenes";
 import { collectMemory, loadProgress, MEMORIES } from "../src/game/memories";
 import { initAudio, playMusic, playSfx } from "../src/game/audio";
@@ -84,7 +85,7 @@ export default function GameScreen() {
 
 function LevelRouter({ level, onComplete, onExit }: { level: number; onComplete: () => void; onExit: () => void }) {
   if (level === 3) return <RacingLevel onComplete={onComplete} onExit={onExit} />;
-  if (level === 5) return <BossLevel level={5} onComplete={onComplete} onExit={onExit} />;
+  if (level === 5) return <CrossyLevel onComplete={onComplete} onExit={onExit} />;
   if (level === 10) return <BossLevel level={10} onComplete={onComplete} onExit={onExit} />;
   return <AdventureLevel key={level} level={level} onComplete={onComplete} onExit={onExit} />;
 }

@@ -91,7 +91,7 @@ const F: Record<CharWho, Record<CharDir, any[]>> = {
 
 // Render sizes (asset native size — no runtime scaling, keeps pixels sharp)
 export const CHAR_SIZES: Record<CharWho, { w: number; h: number }> = {
-  dad: { w: 38, h: 86 },
+  dad: { w: 36, h: 80 },
   mum: { w: 28, h: 70 },
   tesh: { w: 36, h: 78 },
   jd: { w: 36, h: 78 },

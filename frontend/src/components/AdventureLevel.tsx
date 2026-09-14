@@ -274,8 +274,16 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
             e.vy = Math.sin(a) * 55;
           }
         }
-        e.x += e.vx * dt;
-        e.y += e.vy * dt;
+        if (cfg.enemyStyle === "bird") {
+          if (Math.abs(e.vx) < 30) e.vx = 150;
+          e.x += e.vx * 1.6 * dt;
+          e.y += Math.sin(e.x / 60) * 60 * dt;
+          if (e.x > cfg.worldW - 40) e.vx = -Math.abs(e.vx);
+          if (e.x < 40) e.vx = Math.abs(e.vx);
+        } else {
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+        }
         const eBox = { x: e.x, y: e.y, w: 30, h: 24 };
         if (intersects(pBox, eBox) && Date.now() - lastHit.current > 1000) {
           lastHit.current = Date.now();
@@ -612,7 +620,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           </View>
           )
         ) : (
-          <View style={{ position: "absolute", left: cfg.exit.x, top: cfg.exit.y, opacity: coinTaken ? 1 : 0.35 }} testID="exit-portal">
+          <View style={{ position: "absolute", left: cfg.exit.x, top: cfg.exit.y, opacity: coinTaken ? 1 : 0 }} testID="exit-portal">
             <PixelSprite sprite={PORTAL} pixelSize={4} />
           </View>
         )}
@@ -648,7 +656,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           e.alive ? (
             <View key={`e${i}`} style={{ position: "absolute", left: e.x, top: e.y }}>
               <View style={{ position: "absolute", left: 4, top: 32, width: 36, height: 7, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 3 }} />
-              <Image source={WORLD.minions[i % 3]} style={{ width: 44, height: 38, transform: [{ scaleX: e.vx < 0 ? -1 : 1 }, { translateY: Math.sin((tick + i * 9) / 5) * 2 }] }} resizeMode="contain" />
+              <Image source={WORLD.minions[i % 3]} style={{ width: 44, height: 38, transform: [{ scaleX: e.vx < 0 ? -1 : 1 }, { translateY: Math.sin((tick + i * 9) / (cfg.enemyStyle === "bird" ? 2.5 : 5)) * (cfg.enemyStyle === "bird" ? 6 : 2) }, { rotate: cfg.enemyStyle === "bird" ? `${Math.sin(tick / 4) * 10}deg` : "0deg" }] }} resizeMode="contain" />
             </View>
           ) : null
         )}

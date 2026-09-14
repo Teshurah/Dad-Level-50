@@ -141,8 +141,11 @@ export function EndingCutscene({ onDone }: { onDone: () => void }) {
             <View style={{ width: 12 }} />
             <PixelText size={16} color={COLORS.coinInner}>{mem.title}</PixelText>
           </View>
+          {mem.photo ? (
+            <Image source={mem.photo} style={{ width: 150, height: 110, marginTop: 8, borderWidth: 3, borderColor: COLORS.coinOuter }} resizeMode="cover" />
+          ) : null}
           <View style={{ height: 10 }} />
-          <PixelText size={11} color={COLORS.uiText} style={{ textTransform: "none" as any, letterSpacing: 1 }}>
+          <PixelText size={10} color={COLORS.uiText} style={{ textTransform: "none" as any, letterSpacing: 1 }}>
             {mem.message}
           </PixelText>
         </View>

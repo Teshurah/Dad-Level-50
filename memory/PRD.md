@@ -13,7 +13,7 @@ The player controls Dad (free 4-direction movement, slightly-angled overhead vie
 - High-detail programmatic character sprite generator (src/game/characters.ts) — 28-row grids (Dad 24 wide, others 20), multi-shade materials, readable round glasses, plaid pattern, cargo pockets w/ stitching, directional frames (down/up/side) × 5 frames (idleA, idleB blink/head-tilt, walk×3), hair swing while walking, clasped/crossed idle poses
 
 ## Routes
-- `/` - Main menu (Start / Continue, Memories, How to Play)
+- `/` - Main menu: user's "Adventure Quest — Dad's 50th Birthday" title art (assets/world/title_bg.jpg), START/CONTINUE + OPTIONS buttons side-by-side at bottom, coin counter chip top-right; OPTIONS modal (2-column) = Level Select / Memories / How to Play / Sound toggle / Reset Save (two-tap confirm)
 - `/game?level=1&skipIntro=0` - Game orchestrator (intro cutscene, level, level-complete, ending)
 - `/memories` - Memory vault with collected memory cards & personal messages
 - `/howtoplay` - Controls guide

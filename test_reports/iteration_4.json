@@ -1,0 +1,47 @@
+{
+  "summary": "Frontend-only verification of the 7 focus areas from the review request on the live preview URL (844x390 landscape). All 7 areas pass. (1) Main menu: title image (WORLD.titleBg) renders full-screen; ONE start button visible (testID btn-start-game, label 'START GAME' since no progress); hamburger circle top-LEFT (btn-options) present; opening it reveals modal with btn-level-select, btn-memories, btn-how-to-play, btn-sound-toggle; SOUND toggle flips 'SOUND: ON' -> 'SOUND: OFF' on tap; NO character lineup image (removed). Floating coin sprites + sparkles animate via 90ms tick. (2) Level 1: coin bbox translates to world (120, 650) — confirmed via camera math (viewport 34,248 given camera clamps at x=86,y=405), i.e. bottom-left corner as spec'd; exit-door testID present but rendered as a 1x1 invisible placeholder pre-coin (lounge/kitchen branch of AdventureLevel.tsx L600-602), i.e. effectively invisible until coinTaken; joystick + player-dad + memory-coin + exit-door + control-interact all render. (3) Level 4: banner reads 'THE BIRD PARK' (verified in body.innerText); joystick present; forest bg tiled correctly (from iter_3). Enemy swoop path relies on enemyStyle:'bird' flag (levels.ts L182) — code path present. (4) Level 5 CROCWORLD CROSSING: banner shows 'CROCWORLD CROSSING'; green/blue/sand lanes render (screenshot); crocodiles/lizards move horizontally; hidden coin found at world (60, 352) — far LEFT of a lizard-trail lane (screen bbox x=60,y=-24 with camY≈378 confirms world y=352 matches coinPos calc `120 + 3*72 + 16`); exit-portal testID present with opacity 0 pre-coin (correct hidden state); dialog bubble 'CROCWORLD?!' shown. (5) Level 6: coin at world (170, 130) top-left (bbox x=170,y=-113 with camY≈243 confirms); exit-portal opacity 0 pre-coin; loads without error. (6) Ending montage (?ending=1): tap-through reaches phase 4 memory-montage; MEMORY 1..5 each render the real photo (m1..m5.jpg) — verified via document.querySelectorAll('img') with naturalWidth>0 and captions 'TESH AGE 3', 'UMZINTO DAYS', 'SUNDAY BEST', 'THE BIRD PARK', 'CROCWORLD' — matches memories.ts. Memories 6-10 correctly show no photo (photo field undefined). Victory-photo phase 5+ code path present. (7) No red-screen / TypeError / Uncaught on menu or on levels 1,2,4,5,6,10. Only benign audio autoplay PAGEERROR 'play() failed because the user didn't interact with the document first' — browser autoplay policy, wrapped in try/catch in audio.ts, non-fatal.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "RetroUI PixelText", "issue": "(carry-over from iter_2/iter_3) Console warning still repeats: 'textShadow* style props are deprecated. Use textShadow'. Migrate textShadowColor/Offset/Radius to the shorthand `textShadow`. Reference: /app/frontend/src/components/RetroUI.tsx"},
+      {"component": "Controls / HUD / DialogBubble / SpeechBubble", "issue": "(carry-over) 'props.pointerEvents is deprecated. Use style.pointerEvents' RN-Web warning. Move pointerEvents from JSX prop into style. References: /app/frontend/src/components/Controls.tsx, HUD.tsx, DialogBubble/SpeechBubble in RetroUI/HUD."}
+    ]
+  },
+  "verified_flows": [
+    "Menu: title image background renders full screen (WORLD.titleBg).",
+    "Menu: single START button (btn-start-game) — label 'START GAME' with no progress; correctly becomes 'CONTINUE' when progress exists.",
+    "Menu: hamburger top-left (btn-options) opens modal with btn-level-select, btn-memories, btn-how-to-play, btn-sound-toggle — all 4 testIDs found.",
+    "Menu: btn-sound-toggle flips label 'SOUND: ON' -> 'SOUND: OFF' on tap.",
+    "Menu: floating coin/sparkle animations tick every 90ms; no character lineup image rendered.",
+    "L1: coin at world (120,650) bottom-left (viewport bbox 34x248 + camera offsets confirms); testIDs joystick, player-dad, memory-coin, exit-door, control-interact all present; door is a 1x1 invisible placeholder pre-coin.",
+    "L4: banner 'THE BIRD PARK' present; joystick renders; enemy config uses enemyStyle:'bird'.",
+    "L5: CROCWORLD CROSSING banner; lane layout g/r/g/l/r/g/r/l/g renders; crocs/lizards visible; coin at world (60,352) far-left on a sand/lizard lane; exit-portal opacity 0 pre-coin (correctly hidden).",
+    "L6: coin at world (170,130) top-left; exit-portal opacity 0 pre-coin.",
+    "L2, L10 smoke: joystick present on L2; boss-sprite present on L10; no error text.",
+    "Ending montage: 5 real family photos (m1-m5.jpg) render with correct captions (TESH AGE 3, UMZINTO DAYS, SUNDAY BEST, THE BIRD PARK, CROCWORLD) and taps advance through MEMORY 1..10; victory-photo phase code path present."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "OPTIONAL/cosmetic: migrate deprecated RN-Web style props (textShadow* -> textShadow shorthand in RetroUI PixelText; move pointerEvents from JSX prop to style in Controls/HUD/DialogBubble/SpeechBubble). Same as iterations 2 & 3 — non-blocking.",
+    "OPTIONAL: consider silencing the benign 'play() failed because the user didn't interact' PAGEERROR by delaying playMusic() until first user gesture on web (initAudio -> onFirstInteraction). Currently caught by try/catch, no functional impact."
+  ],
+  "critical_code_review_comments": [
+    "index.tsx: correctly renders one Start button + one hamburger + Modal-based options panel with all four testIDs; sound-toggle updates local state AND global isMuted().",
+    "AdventureLevel.tsx L584-602: L1/L2 (lounge/kitchen) door correctly renders a 1x1 invisible placeholder pre-coin — meets 'door invisible until coin' spec.",
+    "AdventureLevel.tsx L623: portal levels correctly wrap PORTAL sprite with opacity: coinTaken?1:0 — meets 'portal invisible until coin' spec (L4/L6/L7/L8/L9).",
+    "CrossyLevel.tsx L162: exit-portal opacity gated by coinTaken; coinPos.x=60 puts coin far-left on a lizard/sand lane index 3 (y = 120+3*72+16 = 352) — matches review-request 'coin at far LEFT of the middle sand lane'.",
+    "CrossyLevel.tsx L86-107: collision detection uses feetY-based laneIdx + AABB; damage flash via lastHit + knockback via pos.y+=70 — matches spec.",
+    "memories.ts: memories 1-5 have real photo require()s to /assets/photos/m*.jpg; memories 6-10 intentionally have no photo (placeholders). Cutscenes.tsx L144-146 conditionally renders Image only when mem.photo exists — correct.",
+    "world-assets.ts titleBg require present (verified visually)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (offline app)", "frontend": "100% — all 7 focus areas of the review request verified via testIDs, computed bounding boxes, opacity checks, and DOM/img inspection. No functional bugs found."},
+  "seed_data_creation": "None. All levels reached via ?skipIntro=1&level=N direct routing; ending reached via ?ending=1.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "L1/L2 lounge/kitchen doors render as 1x1 invisible <View> pre-coin (not opacity 0) — checking getComputedStyle(exit-door).opacity will return 1 but the element has width/height 1px, i.e. invisible. Use bounding_box() width/height to detect invisibility for L1/L2 doors; use computed opacity for L4/L6/L7/L8/L9 portal levels and for CrossyLevel L5 exit-portal. Camera in AdventureLevel/CrossyLevel clamps at world edges; world coords for coins are (L1: 120,650), (L5: 60, 352), (L6: 170, 130). Ending montage: only memories 1-5 have real photos; memories 6-10 intentionally show caption-only (no img element). Deprecated RN-Web warnings (textShadow*, pointerEvents) still cosmetic and non-blocking.",
+  "rca_of_issue": "No bugs identified. All requested features render and behave correctly on the live preview. The apparent 'exit-door opacity 1 pre-coin' on L1 during automated inspection is a false alarm — the door is rendered as a 1x1 placeholder <View> (invisible in practice) in the lounge/kitchen branch; visibility only appears after coinTaken."
+}

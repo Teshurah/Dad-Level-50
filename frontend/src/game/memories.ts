@@ -13,6 +13,7 @@ export type MemoryId =
   | "memory_10";
 
 export interface Memory {
+  photo?: any;
   id: MemoryId;
   level: number;
   title: string;
@@ -23,37 +24,37 @@ export const MEMORIES: Memory[] = [
   {
     id: "memory_01",
     level: 1,
-    title: "THE FIRST STEP",
-    message:
-      "The day everything began. [ADD FAMILY MEMORY HERE - maybe the day you became a dad?]",
+    title: "TESH AGE 3",
+    message: "Dad took this when Tesh was 3 and sick — he says it's one of his favourite pics ever. Even germs couldn't ruin the cuteness.",
+    photo: require("../../assets/photos/m1.jpg"),
   },
   {
     id: "memory_02",
     level: 2,
-    title: "HOME SWEET HOME",
-    message:
-      "Our house, full of laughter and warmth. [ADD FAMILY MEMORY HERE - favorite home moment]",
+    title: "UMZINTO DAYS",
+    message: "A little selfie from our house in Umzinto when Tesh was 7. Peak family photogenics, honestly.",
+    photo: require("../../assets/photos/m2.jpg"),
   },
   {
     id: "memory_03",
     level: 3,
-    title: "THE OPEN ROAD",
-    message:
-      "Long drives, loud music, and windows down. [ADD FAMILY MEMORY HERE - road trip memory]",
+    title: "SUNDAY BEST",
+    message: "Mum and Dad before church one Sunday — photographed by Tesh, official family paparazzi. Look at those lovebirds!",
+    photo: require("../../assets/photos/m3.jpg"),
   },
   {
     id: "memory_04",
     level: 4,
-    title: "INTO THE WILD",
-    message:
-      "Adventures in nature we will never forget. [ADD FAMILY MEMORY HERE - camping / hike]",
+    title: "THE BIRD PARK",
+    message: "Family day out at the bird park! More smiles than feathers, and that's saying something.",
+    photo: require("../../assets/photos/m4.jpg"),
   },
   {
     id: "memory_05",
     level: 5,
-    title: "GAME NIGHT CHAMPION",
-    message:
-      "Dad, the undefeated king of family game nights. [ADD FAMILY MEMORY HERE - funny game night moment]",
+    title: "CROCWORLD",
+    message: "Dad and JD playing at Crocworld — braver than any video game hero. The crocs were taking notes.",
+    photo: require("../../assets/photos/m5.jpg"),
   },
   {
     id: "memory_06",

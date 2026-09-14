@@ -1,21 +1,23 @@
 import React, { useEffect, useState } from "react";
-import { View, Image, StyleSheet, Pressable, Dimensions } from "react-native";
+import { View, Image, StyleSheet, Pressable, useWindowDimensions, Modal } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { StatusBar } from "expo-status-bar";
 import { COLORS } from "../src/game/colors";
 import { PixelText, RetroButton } from "../src/components/RetroUI";
 import { PixelSprite, COIN } from "../src/game/sprites";
+import { loadProgress, resetProgress, Progress } from "../src/game/memories";
 import { WORLD } from "../src/game/world-assets";
-import { CharacterSprite } from "../src/components/CharacterSprite";
 import { initAudio, playMusic, isMuted, setMuted } from "../src/game/audio";
-import { loadProgress, Progress } from "../src/game/memories";
 
 export default function MainMenu() {
+  const { width, height } = useWindowDimensions();
   const router = useRouter();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [tick, setTick] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMutedState] = useState(isMuted());
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
@@ -23,7 +25,7 @@ export default function MainMenu() {
       setMutedState(isMuted());
       playMusic("main");
     });
-    const iv = setInterval(() => setTick((t) => t + 1), 500);
+    const iv = setInterval(() => setTick((t) => t + 1), 90);
     return () => clearInterval(iv);
   }, []);
 
@@ -33,157 +35,163 @@ export default function MainMenu() {
     }, [])
   );
 
-  const { width, height } = Dimensions.get("window");
-  const memoryCount = progress?.collected.length ?? 0;
-  const hasProgress = memoryCount > 0 && !progress?.completed;
-  const isCompleted = !!progress?.completed;
+  const hasProgress = (progress?.collected.length ?? 0) > 0 || (progress?.highestLevel ?? 1) > 1;
+
+  const go = (path: string) => {
+    setMenuOpen(false);
+    setConfirmReset(false);
+    router.push(path as any);
+  };
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setConfirmReset(false);
+  };
 
   return (
-    <View style={styles.container} testID="main-menu">
+    <View style={styles.container}>
       <StatusBar hidden />
+      <Image source={WORLD.titleBg} style={{ position: "absolute", width, height }} resizeMode="cover" />
 
-      {/* Starry sky background */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: COLORS.skyNight }]} />
-      {Array.from({ length: 30 }).map((_, i) => (
-        <View
-          key={i}
-          style={{
-            position: "absolute",
-            left: (i * 47) % width,
-            top: (i * 73) % (height * 0.7),
-            width: 3,
-            height: 3,
-            backgroundColor: i % 3 === 0 ? COLORS.coinInner : COLORS.uiText,
-            opacity: (tick + i) % 4 === 0 ? 0.4 : 1,
-          }}
-        />
-      ))}
+      {/* subtle vignette at the bottom so buttons read clearly over the art */}
+      <View style={styles.bottomShade} pointerEvents="none" />
 
-      {/* Ground horizon */}
-      <View style={{ position: "absolute", left: 0, right: 0, top: height * 0.62, height: 4, backgroundColor: COLORS.grassTop }} />
-      <View style={{ position: "absolute", left: 0, right: 0, top: height * 0.62 + 4, bottom: 0, backgroundColor: COLORS.grass }} />
+      {/* coin progress chip — top right */}
+      {progress ? (
+        <View style={styles.coinChip}>
+          <PixelSprite sprite={COIN} pixelSize={1.4} />
+          <PixelText size={10} color="#ffe066" style={{ marginLeft: 6 }}>
+            {progress.collected.length}/10
+          </PixelText>
+        </View>
+      ) : null}
 
-      {/* Big grasshopper watching from the right */}
-      <View style={{ position: "absolute", right: 30, top: height * 0.24, opacity: 0.92 }}>
-        <Image source={WORLD.villain} style={{ width: 150, height: 105, transform: [{ scaleX: -1 }, { translateY: Math.sin(tick / 2) * 3 }] }} resizeMode="contain" />
+      {/* main actions — bottom center, clean */}
+      <View style={styles.actions}>
+        <View style={styles.actionRow}>
+          <View style={{ transform: [{ translateY: Math.sin(tick / 6) * 3 }] }}>
+            <RetroButton
+              testID="btn-start-game"
+              label={hasProgress ? "CONTINUE" : "START GAME"}
+              onPress={() => router.push("/game")}
+              width={230}
+              color={COLORS.uiSuccess}
+            />
+          </View>
+          <RetroButton testID="btn-options" label="OPTIONS" onPress={() => setMenuOpen(true)} width={180} color={COLORS.uiPanel} />
+        </View>
+        <PixelText size={7} color="rgba(255,255,255,0.75)" style={{ marginTop: 2 }}>
+          © 2026 FAMILY GAMES · MADE WITH ♥ FOR DAD
+        </PixelText>
       </View>
 
-      {/* Family lineup on the left */}
-      <View style={{ position: "absolute", left: 30, bottom: height * 0.05, flexDirection: "row", alignItems: "flex-end" }}>
-        <View style={{ marginHorizontal: 4, transform: [{ translateY: Math.sin(tick / 2) * 3 }] }}>
-          <CharacterSprite who="dad" tick={tick * 8} scale={1.2} />
-        </View>
-        <View style={{ marginHorizontal: 4 }}>
-          <CharacterSprite who="mum" tick={tick * 8} flip />
-        </View>
-        <View style={{ marginHorizontal: 4 }}>
-          <CharacterSprite who="tesh" tick={tick * 8} />
-        </View>
-        <View style={{ marginHorizontal: 4 }}>
-          <CharacterSprite who="jd" tick={tick * 8} flip />
-        </View>
-      </View>
-
-      {/* Title */}
-      <View style={{ position: "absolute", top: 30, left: 0, right: 0, alignItems: "center" }}>
-        <View style={styles.titleBox}>
-          <PixelText size={26} color={COLORS.coinInner}>DAD'S</PixelText>
-          <PixelText size={40} color={COLORS.uiAccent}>LEVEL 50</PixelText>
-          <View style={{ height: 4 }} />
-          <PixelText size={10} color={COLORS.uiTextDim}>A BIRTHDAY ADVENTURE</PixelText>
-        </View>
-      </View>
-
-      {/* Progress badge */}
-      <View style={{ position: "absolute", top: 22, right: 22, flexDirection: "row", alignItems: "center", backgroundColor: COLORS.uiPanel, borderWidth: 2, borderColor: COLORS.uiBorder, padding: 8 }}>
-        <View style={{ marginRight: 6 }}>
-          <PixelSprite sprite={COIN} pixelSize={2} />
-        </View>
-        <PixelText size={12} testID="menu-memory-count">{memoryCount}/10</PixelText>
-      </View>
-
-      {/* Buttons */}
-      <View style={styles.menuBtns}>
-        <RetroButton
-          testID="btn-start-game"
-          label={isCompleted ? "PLAY AGAIN" : hasProgress ? "CONTINUE" : "START GAME"}
-          onPress={() => router.push({ pathname: "/game", params: hasProgress ? { level: String(progress?.highestLevel ?? 1), skipIntro: "1" } : {} })}
-          width={230}
-          color={COLORS.uiSuccess}
-        />
-        {hasProgress ? (
-          <RetroButton
-            testID="btn-new-game"
-            label="NEW GAME"
-            onPress={() => router.push({ pathname: "/game", params: {} })}
-            width={230}
-            color={COLORS.uiAccent}
-          />
-        ) : null}
-        <RetroButton
-          testID="btn-level-select"
-          label="LEVEL SELECT"
-          onPress={() => router.push("/levels")}
-          width={230}
-          color={COLORS.uiAccent}
-        />
-        <RetroButton
-          testID="btn-memories"
-          label="MEMORIES"
-          onPress={() => router.push("/memories")}
-          width={230}
-          color={COLORS.uiAccent}
-        />
-        <RetroButton
-          testID="btn-how-to-play"
-          label="HOW TO PLAY"
-          onPress={() => router.push("/howtoplay")}
-          width={230}
-          color={COLORS.uiPanel}
-        />
-        <RetroButton
-          testID="btn-sound-toggle"
-          label={muted ? "SOUND: OFF" : "SOUND: ON"}
-          onPress={() => {
-            const m = !muted;
-            setMutedState(m);
-            setMuted(m);
-          }}
-          width={230}
-          color={COLORS.uiPanel}
-        />
-      </View>
-
-      {/* Footer */}
-      <View style={{ position: "absolute", bottom: 6, left: 0, right: 0, alignItems: "center" }}>
-        <PixelText size={9} color={COLORS.uiTextDim}>[ADD FAMILY MEMORY HERE - a message from the family]</PixelText>
-      </View>
+      {/* Options modal */}
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={closeMenu}>
+        <Pressable style={styles.modalBg} onPress={closeMenu}>
+          <Pressable style={styles.modalPanel} onPress={() => {}}>
+            <View style={styles.modalHeader}>
+              <PixelText size={13} color={COLORS.coinInner}>OPTIONS</PixelText>
+              <Pressable testID="btn-close-options" onPress={closeMenu} style={styles.closeBtn}>
+                <PixelText size={11} color="#fff">X</PixelText>
+              </Pressable>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.grid}>
+              <RetroButton testID="btn-level-select" label="LEVEL SELECT" onPress={() => go("/levels")} width={215} color={COLORS.uiAccent} />
+              <RetroButton testID="btn-memories" label="MEMORIES" onPress={() => go("/memories")} width={215} color={COLORS.uiAccent} />
+              <RetroButton testID="btn-how-to-play" label="HOW TO PLAY" onPress={() => go("/howtoplay")} width={215} color={COLORS.uiPanel} />
+              <RetroButton
+                testID="btn-sound-toggle"
+                label={muted ? "SOUND: OFF" : "SOUND: ON"}
+                onPress={() => {
+                  const m = !muted;
+                  setMutedState(m);
+                  setMuted(m);
+                }}
+                width={215}
+                color={COLORS.uiPanel}
+              />
+              <RetroButton
+                testID="btn-reset-save"
+                label={confirmReset ? "ARE YOU SURE?" : "RESET SAVE"}
+                onPress={async () => {
+                  if (!confirmReset) {
+                    setConfirmReset(true);
+                    return;
+                  }
+                  const fresh = await resetProgress();
+                  setProgress(fresh);
+                  setConfirmReset(false);
+                  setMenuOpen(false);
+                }}
+                width={215}
+                color={confirmReset ? "#a33" : COLORS.uiPanel}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.skyNight,
-    overflow: "hidden",
-  },
-  titleBox: {
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    borderWidth: 3,
-    borderColor: COLORS.uiBorder,
-    backgroundColor: "rgba(15,10,30,0.8)",
-  },
-  menuBtns: {
+  container: { flex: 1, backgroundColor: "#0f0a1e" },
+  bottomShade: {
     position: "absolute",
-    right: 40,
-    top: "18%",
-    width: 480,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 150,
+    backgroundColor: "rgba(0,0,0,0.28)",
+  },
+  coinChip: {
+    position: "absolute",
+    top: 14,
+    right: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(15,10,30,0.8)",
+    borderWidth: 2,
+    borderColor: "#f4c430",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  actions: { position: "absolute", bottom: 12, alignSelf: "center", alignItems: "center" },
+  actionRow: { flexDirection: "row", alignItems: "center", columnGap: 16 },
+  modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" },
+  modalPanel: {
+    backgroundColor: COLORS.uiPanel,
+    borderWidth: 4,
+    borderColor: COLORS.uiBorder,
+    paddingHorizontal: 20,
+    paddingBottom: 18,
+    paddingTop: 12,
+    alignItems: "center",
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    alignSelf: "stretch",
+    marginBottom: 8,
+  },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.35)",
+    borderWidth: 2,
+    borderColor: COLORS.uiBorder,
+    marginLeft: 24,
+  },
+  divider: { alignSelf: "stretch", height: 3, backgroundColor: COLORS.uiBorder, marginBottom: 8 },
+  grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "flex-end",
-    columnGap: 10,
+    justifyContent: "center",
+    columnGap: 14,
+    maxWidth: 500,
   },
 });
