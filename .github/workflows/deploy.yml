@@ -53,6 +53,9 @@ jobs:
       - name: Prepare for Pages
         run: |
           touch dist/.nojekyll
+          if ! grep -q 'rel="manifest"' dist/index.html; then
+            sed -i 's|</head>|<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1a1128"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Level 50"></head>|' dist/index.html
+          fi
           cp dist/index.html dist/404.html
 
       - uses: actions/upload-pages-artifact@v3
