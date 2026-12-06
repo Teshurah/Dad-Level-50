@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { View, Pressable, StyleSheet, PanResponder } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
 
@@ -8,6 +9,7 @@ export interface ControlButton {
   onPress: () => void;
   color?: string;
   testID?: string;
+  active?: boolean; // dims the button when the action isn't currently possible
 }
 
 interface GameControlsProps {
@@ -20,6 +22,7 @@ const KNOB = 46;
 
 export function GameControls({ moveRef, buttons = [] }: GameControlsProps) {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const insets = useSafeAreaInsets();
 
   const pan = useRef(
     PanResponder.create({
@@ -61,7 +64,7 @@ export function GameControls({ moveRef, buttons = [] }: GameControlsProps) {
   return (
     <View style={[StyleSheet.absoluteFill, { pointerEvents: "box-none" as const }]}>
       {/* Joystick */}
-      <View style={styles.joyWrap} {...pan.panHandlers} testID="joystick">
+      <View style={[styles.joyWrap, { left: 16 + insets.left, bottom: 14 + insets.bottom }]} {...pan.panHandlers} testID="joystick">
         <View style={styles.joyBase}>
           {/* cross hint */}
           <View style={[styles.joyHint, { top: 8 }]}>
@@ -86,26 +89,30 @@ export function GameControls({ moveRef, buttons = [] }: GameControlsProps) {
       </View>
 
       {/* Action buttons */}
-      <View style={[styles.btnCluster, { pointerEvents: "box-none" as const }]}>
-        {buttons.map((b, i) => (
-          <Pressable
-            key={i}
-            testID={b.testID}
-            onPress={b.onPress}
-            style={({ pressed }) => [
-              styles.actionBtn,
-              {
-                backgroundColor: b.color ?? COLORS.uiDanger,
-                transform: [{ translateY: pressed ? 3 : 0 }],
-                opacity: pressed ? 0.85 : 0.92,
-              },
-            ]}
-          >
-            <PixelText size={16} color={COLORS.uiText}>
-              {b.label}
-            </PixelText>
-          </Pressable>
-        ))}
+      <View style={[styles.btnCluster, { right: 16 + insets.right, bottom: 20 + insets.bottom, pointerEvents: "box-none" as const }]}>
+        {buttons.map((b, i) => {
+          const active = b.active !== false;
+          return (
+            <Pressable
+              key={i}
+              testID={b.testID}
+              onPress={b.onPress}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                {
+                  backgroundColor: active ? b.color ?? COLORS.uiDanger : "rgba(60,54,80,0.85)",
+                  borderColor: active ? COLORS.uiText : COLORS.uiTextDim,
+                  transform: [{ translateY: pressed ? 3 : 0 }],
+                  opacity: pressed ? 0.85 : active ? 0.95 : 0.55,
+                },
+              ]}
+            >
+              <PixelText size={b.label.length > 4 ? 9 : 16} color={active ? COLORS.uiText : COLORS.uiTextDim}>
+                {b.label}
+              </PixelText>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -114,8 +121,6 @@ export function GameControls({ moveRef, buttons = [] }: GameControlsProps) {
 const styles = StyleSheet.create({
   joyWrap: {
     position: "absolute",
-    left: 20,
-    bottom: 18,
     width: (RADIUS + 14) * 2,
     height: (RADIUS + 14) * 2,
     zIndex: 50,
@@ -144,8 +149,6 @@ const styles = StyleSheet.create({
   },
   btnCluster: {
     position: "absolute",
-    right: 20,
-    bottom: 26,
     flexDirection: "row",
     alignItems: "flex-end",
     zIndex: 50,

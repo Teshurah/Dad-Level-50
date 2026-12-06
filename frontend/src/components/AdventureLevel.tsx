@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Image, StyleSheet, Pressable, Dimensions } from "react-native";
+import { View, Image, StyleSheet, useWindowDimensions } from "react-native";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
 import { PixelSprite, COIN, PORTAL, SLIME } from "../game/sprites";
@@ -48,11 +48,12 @@ interface AdventureLevelProps {
   level: number;
   onComplete: () => void;
   onExit: () => void;
+  baseCoins?: number;
 }
 
-export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProps) {
+export function AdventureLevel({ level, onComplete, onExit, baseCoins = 0 }: AdventureLevelProps) {
   const cfg = ADVENTURE_LEVELS[level];
-  const { width: sw, height: sh } = Dimensions.get("window");
+  const { width: sw, height: sh } = useWindowDimensions();
 
   // ---- refs (mutated every frame)
   const pos = useRef({ x: cfg.playerStart.x, y: cfg.playerStart.y });
@@ -95,6 +96,8 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   const coinTakenRef = useRef(false);
   const [showMemory, setShowMemory] = useState(false);
   const pausedRef = useRef(false);
+  const coinTakenAt = useRef(0);
+  const tipsShown = useRef(0);
   const notesTotal = cfg.collectibles?.length ?? 0;
   const notesTakenRef = useRef<boolean[]>((cfg.collectibles ?? []).map(() => false));
   const [noteCount, setNoteCount] = useState(0);
@@ -107,6 +110,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   const [nearNpc, setNearNpc] = useState<number>(-1);
   const [nearChest, setNearChest] = useState(false);
   const [hasHiccup, setHasHiccup] = useState(false);
+  const bornAt = useRef(Date.now());
   const pet = useRef({ x: cfg.playerStart.x - 44, y: cfg.playerStart.y + 30, flip: false, moving: false });
   const hiccupCd = useRef(0);
   const hh = useRef<{ active: boolean; x: number; y: number; tx: number; ty: number; target: number } | null>(null);
@@ -376,6 +380,23 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         }
       }
 
+      // ---- gentle hints if the player can't find the hidden exit
+      if (coinTakenRef.current && coinTakenAt.current > 0 && tipsShown.current < 2) {
+        const waited = Date.now() - coinTakenAt.current;
+        if (waited > 18000 * (tipsShown.current + 1)) {
+          tipsShown.current += 1;
+          const TIP: Record<string, string> = {
+            stump: "Huh... that old tree stump looks WAY too suspicious.",
+            gate: "That gate over there looks like it really wants to be opened...",
+            arch: "That stone arch seems a little too perfect, don't you think?",
+            amp: "Wait — why would there be TWO amps in here? One of them looks... odd.",
+          };
+          const text = (cfg.exitDisguise && TIP[cfg.exitDisguise]) ||
+            (cfg.exitStyle === "door" ? "Huh... that door looks suspicious. Maybe try it?" : "Something around here is hiding the way out...");
+          showDialog({ speaker: "TESH", text, color: COLORS.teshShirt }, 4200);
+        }
+      }
+
       // ---- exit
       const exitZone = { x: cfg.exit.x - 6, y: cfg.exit.y - 6, w: cfg.exit.w + 12, h: cfg.exit.h + 12 };
       if (intersects(pBox, exitZone)) {
@@ -392,6 +413,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
       const pcx = pos.current.x + PLAYER_W / 2;
       const pcy = pos.current.y + PLAYER_H - 8;
       cfg.triggers.forEach((t, i) => {
+        if (Date.now() - bornAt.current < 1600) return; // wait for the level card to fade
         if (dialogsShown.current.has(i)) return;
         if (pcx >= t.x && pcx <= t.x + t.w && pcy >= t.y && pcy <= t.y + t.h) {
           dialogsShown.current.add(i);
@@ -438,7 +460,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   useEffect(() => {
     if (!cfg.timeLimit) return;
     const iv = setInterval(() => {
-      if (doneRef.current || pausedRef.current) return;
+      if (doneRef.current || pausedRef.current || Date.now() - bornAt.current < 1600) return;
       setTimeLeft((t) => {
         if (t <= 1) {
           showDialog({ speaker: "TIME KEEPER", text: "TIME'S UP! Back to the start with you!", color: COLORS.grassHopper }, 2500);
@@ -463,7 +485,10 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
     if (nearNpc >= 0 && npcs.current[nearNpc]) {
       const n = npcs.current[nearNpc];
       const def = cfg.npcs.find((d) => d.who === n.who);
-      if (def) speak(n.who, def.dialog);
+      if (def) {
+        setDialog(null); // don't let the narrator panel cover the NPC's bubble
+        speak(n.who, def.dialog);
+      }
       return;
     }
     if (nearChest && cfg.chest && !chestOpenedRef.current) {
@@ -508,8 +533,9 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
   };
 
   const hiccupCdLeft = Math.max(0, Math.ceil((hiccupCd.current - Date.now()) / 1000));
+  const canInteract = nearNpc >= 0 || (nearChest && !!cfg.chest && !chestOpened);
   const buttons: ControlButton[] = [
-    { label: "INT", onPress: interact, color: COLORS.uiSuccess, testID: "control-interact" },
+    { label: "INTERACT", onPress: interact, color: COLORS.uiSuccess, testID: "control-interact", active: canInteract },
   ];
   if (cfg.enemies.length) {
     buttons.push({ label: "ATK", onPress: attack, color: COLORS.uiDanger, testID: "control-action" });
@@ -643,23 +669,9 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           </View>
           )
         ) : cfg.exitDisguise ? (
-          /* Exit disguised as a world object — glows softly once the coin is found */
+          /* Exit disguised as a world object — no highlight; tips point the way */
           <View style={{ position: "absolute", left: cfg.exit.x, top: cfg.exit.y }} testID="exit-portal">
             <Furniture type={cfg.exitDisguise} x={0} y={0} />
-            {coinTaken ? (
-              <View
-                style={{
-                  position: "absolute",
-                  left: -6,
-                  top: -6,
-                  width: FURN[cfg.exitDisguise].w + 12,
-                  height: FURN[cfg.exitDisguise].h + 12,
-                  borderWidth: 3,
-                  borderColor: "#ffe066",
-                  opacity: 0.35 + Math.abs(Math.sin(tick / 10)) * 0.6,
-                }}
-              />
-            ) : null}
           </View>
         ) : (
           <View style={{ position: "absolute", left: cfg.exit.x, top: cfg.exit.y, opacity: coinTaken ? 1 : 0 }} testID="exit-portal">
@@ -798,9 +810,10 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
       ) : null}
 
       <HUD
-        memoryCount={coinTaken ? 1 : 0}
+        memoryCount={baseCoins + (coinTaken ? 1 : 0)}
         level={level}
         health={health}
+        onQuit={onExit}
         extra={
           <>
             {notesTotal ? (
@@ -821,13 +834,6 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         }
       />
 
-      {/* Level name banner (first seconds) */}
-      {tick < 140 ? (
-        <View style={[styles.levelName, { pointerEvents: "none" as const }]}>
-          <PixelText size={14} color={COLORS.coinInner}>{cfg.name}</PixelText>
-        </View>
-      ) : null}
-
       {dialog ? <DialogBubble speaker={dialog.speaker} text={dialog.text} color={dialog.color} /> : null}
 
       {showMemory ? (
@@ -836,6 +842,7 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
           onContinue={() => {
             setShowMemory(false);
             pausedRef.current = false;
+            coinTakenAt.current = Date.now(); // hint timer starts once play resumes
             showDialog(
               cfg.exitDisguise
                 ? { speaker: "TIME KEEPER", text: "The way out is HIDDEN somewhere in this world, Player 1. Look for something... unusual.", color: COLORS.grassHopper }
@@ -846,10 +853,6 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
         />
       ) : null}
 
-      <Pressable onPress={onExit} testID="btn-exit-level" style={styles.quitBtn}>
-        <PixelText size={10}>QUIT</PixelText>
-      </Pressable>
-
       <GameControls moveRef={joyRef} buttons={buttons} />
     </View>
   );
@@ -857,22 +860,4 @@ export function AdventureLevel({ level, onComplete, onExit }: AdventureLevelProp
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#0f0a1e", overflow: "hidden" },
-  levelName: {
-    position: "absolute",
-    top: 60,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
-  quitBtn: {
-    position: "absolute",
-    top: 10,
-    right: 12,
-    backgroundColor: COLORS.uiPanel,
-    borderWidth: 2,
-    borderColor: COLORS.uiText,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    zIndex: 40,
-  },
 });

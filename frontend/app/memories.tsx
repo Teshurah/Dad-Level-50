@@ -7,11 +7,38 @@ import { COLORS } from "../src/game/colors";
 import { PixelText, RetroButton } from "../src/components/RetroUI";
 import { PixelSprite, COIN } from "../src/game/sprites";
 import { loadProgress, MEMORIES, MemoryId, resetProgress, Progress } from "../src/game/memories";
+import { VideoScene } from "../src/components/VideoScene";
+
+const FAMILY_VIDEO = "https://customer-assets-gfyr7b9c.emergentagent.net/job_memory-coins-game/artifacts/21cc3c93893c7b33_WhatsApp%20Video%202026-12-02%20at%2022.39.00.mp4";
+
+const POEM_LINES = [
+  "These years have gone by so fast,",
+  "Before we knew it, childhood had passed.",
+  "From learning to ride a bike,",
+  "To tucking us in every night.",
+  "All the ice cream trips,",
+  "And all your gaming tips.",
+  "Every music lesson,",
+  "And every little conversation.",
+  "All the spoils we'd get,",
+  "And the love for our pets.",
+  "From our little tea parties,",
+  "To watching Barney.",
+  "From reruns of Shrek,",
+  "To my very first paycheck.",
+  "Through every stage, through thick and thin,",
+  "You've always been there, through it all.",
+  "Thank you, Dad, for being you,",
+  "For all you've said and all you do.",
+  "For every memory, big and small,",
+  "Thank you, Dad, for it all.",
+];
 
 export default function MemoriesScreen() {
   const router = useRouter();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [selected, setSelected] = useState<MemoryId | null>(null);
+  const [special, setSpecial] = useState<"poem" | "video" | null>(null);
 
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
@@ -69,6 +96,33 @@ export default function MemoriesScreen() {
             </Pressable>
           );
         })}
+        {/* Final gifts — only unlock once all 10 Memory Coins are collected */}
+        {(["poem", "video"] as const).map((kind) => {
+          const unlocked = total >= 10;
+          return (
+            <Pressable
+              key={kind}
+              testID={`gift-card-${kind}`}
+              onPress={() => unlocked && setSpecial(kind)}
+              style={[
+                styles.card,
+                {
+                  borderColor: unlocked ? COLORS.coinOuter : COLORS.uiTextDim,
+                  backgroundColor: unlocked ? "#3a2c14" : COLORS.uiBg,
+                  opacity: unlocked ? 1 : 0.55,
+                },
+              ]}
+            >
+              <PixelText size={10} color={COLORS.coinInner}>GIFT</PixelText>
+              <View style={{ marginVertical: 6 }}>
+                <PixelText size={18}>{unlocked ? (kind === "poem" ? "📜" : "🎬") : "🔒"}</PixelText>
+              </View>
+              <PixelText size={9} color={unlocked ? COLORS.coinInner : COLORS.uiTextDim}>
+                {unlocked ? (kind === "poem" ? "THESE YEARS" : "FAMILY VIDEO") : "FINISH THE GAME"}
+              </PixelText>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
       <View style={styles.detailWrap}>
@@ -86,7 +140,7 @@ export default function MemoriesScreen() {
           </View>
         ) : (
           <PixelText size={11} color={COLORS.uiTextDim}>
-            {total === 0 ? "PLAY THE GAME TO UNLOCK MEMORIES" : "TAP A UNLOCKED COIN TO VIEW"}
+            {total === 0 ? "PLAY THE GAME TO UNLOCK MEMORIES" : "TAP AN UNLOCKED COIN TO VIEW"}
           </PixelText>
         )}
       </View>
@@ -114,12 +168,76 @@ export default function MemoriesScreen() {
           />
         </View>
       </View>
+
+      {/* Poem — ancient scroll */}
+      {special === "poem" ? (
+        <View style={styles.overlay} testID="poem-scroll">
+          <View style={styles.scrollRollTop} />
+          <View style={styles.scrollBody}>
+            <ScrollView contentContainerStyle={{ alignItems: "center", paddingVertical: 16, paddingHorizontal: 24 }}>
+              <PixelText size={16} color="#4a2c1a" shadow={false}>THESE YEARS</PixelText>
+              <View style={{ height: 12 }} />
+              {POEM_LINES.map((l, i) => (
+                <PixelText key={i} size={10} color="#4a2c1a" shadow={false} style={{ textTransform: "none", letterSpacing: 0.5, marginBottom: 7, textAlign: "center" } as any}>
+                  {l}
+                </PixelText>
+              ))}
+              <View style={{ height: 10 }} />
+              <PixelText size={9} color="#6b3f2a" shadow={false}>— HAPPY 50TH, DAD ❤ —</PixelText>
+            </ScrollView>
+          </View>
+          <View style={styles.scrollRollBottom} />
+          <View style={{ marginTop: 10 }}>
+            <RetroButton testID="btn-close-poem" label="CLOSE" onPress={() => setSpecial(null)} width={160} color={COLORS.uiAccent} />
+          </View>
+        </View>
+      ) : null}
+
+      {/* Family video */}
+      {special === "video" ? (
+        <VideoScene sources={[FAMILY_VIDEO]} onDone={() => setSpecial(null)} testID="family-video" />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.uiBg, paddingTop: 14, paddingBottom: 14 },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(10,6,20,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 60,
+    paddingVertical: 12,
+  },
+  scrollBody: {
+    width: "72%",
+    maxWidth: 560,
+    flex: 1,
+    backgroundColor: "#e8d5a3",
+    borderLeftWidth: 5,
+    borderRightWidth: 5,
+    borderColor: "#b08d57",
+  },
+  scrollRollTop: {
+    width: "78%",
+    maxWidth: 600,
+    height: 18,
+    backgroundColor: "#c9a86b",
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: "#8b5a2b",
+  },
+  scrollRollBottom: {
+    width: "78%",
+    maxWidth: 600,
+    height: 18,
+    backgroundColor: "#c9a86b",
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: "#8b5a2b",
+  },
   header: {
     paddingHorizontal: 22,
     flexDirection: "row",

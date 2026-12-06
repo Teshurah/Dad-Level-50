@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Pressable, Dimensions } from "react-native";
+import { View, StyleSheet, useWindowDimensions } from "react-native";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
 import { PixelSprite, CAR_TOP, CAR_ENEMY, COIN } from "../game/sprites";
@@ -14,12 +14,13 @@ import { playSfx } from "../game/audio";
 interface RacingLevelProps {
   onComplete: () => void;
   onExit: () => void;
+  baseCoins?: number;
 }
 
 const TRACK_LANES = 4;
 
-export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
-  const { width, height } = Dimensions.get("window");
+export function RacingLevel({ onComplete, onExit, baseCoins = 0 }: RacingLevelProps) {
+  const { width, height } = useWindowDimensions();
   const trackLeft = width * 0.18;
   const trackRight = width * 0.82;
   const trackWidth = trackRight - trackLeft;
@@ -30,7 +31,7 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
   const speedRef = useRef(300);
   const boostRef = useRef(0);
   const distanceRef = useRef(0);
-  const enemiesRef = useRef<{ lane: number; y: number }[]>([]);
+  const enemiesRef = useRef<{ lane: number; y: number; kind: "car" | "taxi" | "truck" }[]>([]);
   const spawnCooldown = useRef(0);
   const stripeOffset = useRef(0);
   const scrollRef = useRef(0);
@@ -72,7 +73,9 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
       if (spawnCooldown.current <= 0) {
         spawnCooldown.current = 0.9 + Math.random() * 0.8;
         const lane = Math.floor(Math.random() * TRACK_LANES);
-        enemiesRef.current.push({ lane, y: -60 });
+        const r = Math.random();
+        const kind = r < 0.5 ? "car" : r < 0.8 ? "taxi" : "truck";
+        enemiesRef.current.push({ lane, y: -120, kind });
       }
 
       // Move enemies
@@ -86,8 +89,8 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
       for (const e of enemiesRef.current) {
         const ex = trackLeft + e.lane * laneWidth + laneWidth / 2 - 15;
         const dx = Math.abs(ex - laneXRef.current);
-        const dy = Math.abs(e.y - playerY);
-        if (dx < 32 && dy < 44) {
+        const eh = e.kind === "truck" ? 96 : 58;
+        if (dx < 32 && e.y < playerY + 44 && e.y + eh > playerY) {
           // hit
           if (Date.now() - lastHitRef.current > 900) {
             lastHitRef.current = Date.now();
@@ -115,7 +118,7 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
       }
       if (distanceRef.current > LAP_DISTANCE * 2.5 && !shownRef.current.has("final")) {
         shownRef.current.add("final");
-        setDialog({ speaker: "MUM", text: "Last lap, love! Steady now!", color: COLORS.mumShirt });
+        setDialog({ speaker: "MUM", text: "Last lap, Indren! Steady now!", color: COLORS.mumShirt });
         setTimeout(() => setDialog(null), 3000);
       }
 
@@ -197,7 +200,29 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
               top: e.y,
             }}
           >
-            <PixelSprite sprite={CAR_ENEMY} pixelSize={3} />
+            {e.kind === "taxi" ? (
+              /* South African minibus taxi */
+              <View style={{ width: 34, height: 58 }}>
+                <View style={{ position: "absolute", left: 0, top: 0, width: 34, height: 58, backgroundColor: "#f0f0f0", borderWidth: 2, borderColor: "#333", borderRadius: 5 }} />
+                <View style={{ position: "absolute", left: 14, top: 4, width: 6, height: 50, backgroundColor: "#f4c430" }} />
+                <View style={{ position: "absolute", left: 4, top: 8, width: 26, height: 8, backgroundColor: "#28304a" }} />
+                <View style={{ position: "absolute", left: 4, top: 24, width: 26, height: 7, backgroundColor: "#28304a" }} />
+                <View style={{ position: "absolute", left: 4, top: 38, width: 26, height: 7, backgroundColor: "#28304a" }} />
+                <View style={{ position: "absolute", left: 3, top: 52, width: 6, height: 4, backgroundColor: "#d04040" }} />
+                <View style={{ position: "absolute", right: 3, top: 52, width: 6, height: 4, backgroundColor: "#d04040" }} />
+              </View>
+            ) : e.kind === "truck" ? (
+              /* long delivery truck */
+              <View style={{ width: 36, height: 96 }}>
+                <View style={{ position: "absolute", left: 1, top: 0, width: 34, height: 26, backgroundColor: "#8a2f2f", borderWidth: 2, borderColor: "#3a1515", borderRadius: 4 }} />
+                <View style={{ position: "absolute", left: 6, top: 5, width: 24, height: 8, backgroundColor: "#28304a" }} />
+                <View style={{ position: "absolute", left: 0, top: 28, width: 36, height: 66, backgroundColor: "#9aa3ad", borderWidth: 2, borderColor: "#4a4f57" }} />
+                <View style={{ position: "absolute", left: 6, top: 40, width: 24, height: 3, backgroundColor: "#4a4f57" }} />
+                <View style={{ position: "absolute", left: 6, top: 60, width: 24, height: 3, backgroundColor: "#4a4f57" }} />
+              </View>
+            ) : (
+              <PixelSprite sprite={CAR_ENEMY} pixelSize={3} />
+            )}
           </View>
         ))}
 
@@ -230,9 +255,10 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
       ))}
 
       <HUD
-        memoryCount={won ? 1 : 0}
+        memoryCount={baseCoins + (won ? 1 : 0)}
         level={3}
         health={health}
+        onQuit={onExit}
         extra={
           <View style={{ backgroundColor: COLORS.uiPanel, borderColor: COLORS.uiBorder, borderWidth: 2, paddingHorizontal: 10, paddingVertical: 6 }}>
             <PixelText size={12} color={COLORS.uiText} testID="lap-counter">
@@ -255,14 +281,6 @@ export function RacingLevel({ onComplete, onExit }: RacingLevelProps) {
       ) : null}
 
       {dialog ? <DialogBubble speaker={dialog.speaker} text={dialog.text} color={dialog.color} /> : null}
-
-      <Pressable
-        onPress={onExit}
-        testID="btn-exit-level"
-        style={{ position: "absolute", top: 10, right: 12, backgroundColor: COLORS.uiPanel, borderWidth: 2, borderColor: COLORS.uiText, paddingHorizontal: 8, paddingVertical: 4, zIndex: 40 }}
-      >
-        <PixelText size={10}>QUIT</PixelText>
-      </Pressable>
 
       <GameControls
         moveRef={joyRef}

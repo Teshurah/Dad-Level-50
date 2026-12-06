@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import * as ScreenOrientation from "expo-screen-orientation";
 import { useEffect } from "react";
 import { LogBox } from "react-native";
 
@@ -18,6 +19,11 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useIconFonts();
+
+  useEffect(() => {
+    // The whole game plays in landscape — lock it from the very first frame
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (loaded || error) {

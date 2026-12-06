@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Pressable, ScrollView, Dimensions } from "react-native";
+import { View, StyleSheet, Pressable, ScrollView, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { StatusBar } from "expo-status-bar";
@@ -11,19 +11,19 @@ import { loadProgress, Progress } from "../src/game/memories";
 const LEVEL_NAMES: Record<number, string> = {
   1: "THE LOUNGE",
   2: "THE KITCHEN",
-  3: "RETRO RACEWAY",
-  4: "INTO THE WILD",
-  5: "ARCADE FURY",
-  6: "MEMORY LANE",
-  7: "TREASURE ISLAND",
-  8: "TIME WORLD",
-  9: "LOST MEMORIES",
+  3: "THE GREAT KART RACE",
+  4: "THE BIRD PARK",
+  5: "CROCWORLD CROSSING",
+  6: "THE BRAAI DASH",
+  7: "THE ZOO",
+  8: "THE EXPERIENCED TRAIL",
+  9: "THE MUSIC ROOM",
   10: "THE TIME KEEPER",
 };
 
 export default function LevelSelectScreen() {
   const router = useRouter();
-  const { width } = Dimensions.get("window");
+  const { width } = useWindowDimensions();
   const [progress, setProgress] = useState<Progress | null>(null);
 
   useEffect(() => {

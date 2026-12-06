@@ -122,7 +122,7 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { who: "jd", x: 330, y: 560, wander: 50, dialog: "Ugh, we got sucked into a game... wait. WAIT. Is that a REAL Memory Coin?! OKAY FREAKING OUT A LITTLE." },
     ],
     playerStart: { x: 490, y: 560 },
-    coin: { x: 120, y: 650 },
+    coin: { x: 120, y: 598 },
     exit: { x: 570, y: 730, w: 115, h: 66 },
     exitStyle: "door",
     triggers: [
@@ -162,8 +162,8 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { who: "tesh", x: 650, y: 540, dialog: "A whole explorable house level based on OUR house? The devs of this game are geniuses." },
       { who: "jd", x: 300, y: 300, dialog: "Digital snacks taste like NOTHING. This game is broken and I'm literally starving." },
     ],
-    playerStart: { x: 500, y: 690 },
-    coin: { x: 110, y: 690 },
+    playerStart: { x: 470, y: 300 },
+    coin: { x: 245, y: 655 },
     exit: { x: 570, y: 730, w: 115, h: 66 },
     exitStyle: "door",
     triggers: [
@@ -208,51 +208,6 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { x: 1000, y: 600, range: 140 },
       { x: 1300, y: 300, range: 120 },
     ],
-  },
-
-  // ---------- LEVEL 6: THE BACKYARD BRAAI ----------
-  6: {
-    name: "THE BACKYARD BRAAI",
-    worldW: 1400,
-    worldH: 800,
-    floorBase: "#3d8c40",
-    floorAlt: "#357a38",
-    tile: 72,
-    wallColor: "#7a5433",
-    wallTop: "#9a6f45",
-    walls: perimeter(1400, 800),
-    furniture: [
-      { type: "braai", x: 1020, y: 160 },
-      { type: "kitchenTable", x: 640, y: 480 },
-      { type: "tree", x: 220, y: 140 },
-      { type: "tree", x: 1240, y: 560 },
-      { type: "bush", x: 120, y: 640 },
-      { type: "bush", x: 120, y: 700 },
-      { type: "bush", x: 210, y: 690 },
-      { type: "plant", x: 900, y: 620 },
-      { type: "rock", x: 480, y: 240 },
-    ],
-    npcs: [
-      { who: "mum", x: 560, y: 400, dialog: "Careful by the fire, Indren. And don't let JD eat everything before it's ready." },
-      { who: "jd", x: 950, y: 260, dialog: "A braai level!! Even our dog would've loved this. FEED. ME." },
-      { who: "tesh", x: 350, y: 520, dialog: "A braai in a video game. The devs REALLY get our family." },
-    ],
-    playerStart: { x: 120, y: 380 },
-    coin: { x: 168, y: 668 },
-    exit: { x: 1300, y: 340, w: 72, h: 60 },
-    exitStyle: "portal",
-    exitDisguise: "gate",
-    triggers: [
-      { x: 60, y: 300, w: 260, h: 240, speaker: "TIME KEEPER", text: "A braai from your memories... but this coin is WELL hidden, Player 1. Search everywhere.", color: HOPPER },
-      { x: 850, y: 150, w: 300, h: 250, speaker: "JD", text: "SOMETHING SMELLS AMAZING. I'll guard the braai. For safety. Definitely not for snacking.", who: "jd", goTo: { x: 1000, y: 260 } },
-      { x: 500, y: 400, w: 300, h: 250, speaker: "MUM", text: "Just like our braais at home, Indren! The dog would sit RIGHT by the fire, remember?", who: "mum" },
-      { x: 100, y: 560, w: 280, h: 180, speaker: "TESH", text: "Wait... is something GLINTING between those bushes down there??", who: "tesh" },
-    ],
-    enemies: [
-      { x: 700, y: 200, range: 130 },
-      { x: 1100, y: 620, range: 130 },
-    ],
-    hopperCameo: { x: 1300, y: 120 },
   },
 
   // ---------- LEVEL 7: THE ZOO ----------
@@ -326,6 +281,16 @@ export const ADVENTURE_LEVELS: Record<number, AdventureConfig> = {
       { x: 500, y: 250, w: 26, h: 820 - 250 - WALL },
       { x: 750, y: WALL, w: 26, h: 400 },
       { x: 950, y: 350, w: 26, h: 820 - 350 - WALL },
+      // extra bends & dead ends
+      { x: 276, y: 250, w: 120, h: 26 },
+      { x: 380, y: 470, w: 120, h: 26 },
+      { x: 376, y: WALL, w: 26, h: 110 },
+      { x: 526, y: 560, w: 120, h: 26 },
+      { x: 630, y: 300, w: 120, h: 26 },
+      { x: 650, y: 560, w: 26, h: 150 },
+      { x: 776, y: 500, w: 100, h: 26 },
+      { x: 850, y: 170, w: 100, h: 26 },
+      { x: 976, y: 180, w: 110, h: 26 },
     ],
     furniture: [
       { type: "tree", x: 120, y: 110 },

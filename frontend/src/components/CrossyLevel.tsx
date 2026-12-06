@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Pressable, Dimensions, Image } from "react-native";
+import { View, StyleSheet, useWindowDimensions, Image } from "react-native";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
 import { PixelSprite, COIN, PORTAL } from "../game/sprites";
@@ -15,8 +15,6 @@ import { MemoryUnlock } from "./MemoryUnlock";
  * Cross the rivers, dodge crocodiles & lizards, find the hidden coin, reach the portal.
  */
 
-const W = Dimensions.get("window").width;
-const H = Dimensions.get("window").height;
 const PW = CHAR_SIZES.dad.w;
 const PH = CHAR_SIZES.dad.h;
 const LANE = 72;
@@ -26,7 +24,8 @@ const WORLD_H = LANES.length * LANE + 120;
 
 interface Critter { x: number; sp: number; w: number; croc: boolean }
 
-export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; onExit: () => void }) {
+export function CrossyLevel({ onComplete, onExit, baseCoins = 0 }: { onComplete: () => void; onExit: () => void; baseCoins?: number }) {
+  const { width: W, height: H } = useWindowDimensions();
   const pos = useRef({ x: W / 2 - PW / 2, y: WORLD_H - 90 });
   const joyRef = useRef({ x: 0, y: 0 });
   const dirRef = useRef<CharDir>("up");
@@ -232,7 +231,7 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
         </View>
       </View>
       {Date.now() - lastHit.current < 250 ? <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(230,57,70,0.35)", pointerEvents: "none" as const }]} /> : null}
-      <HUD memoryCount={coinTaken ? 1 : 0} level={5} health={health} />
+      <HUD memoryCount={baseCoins + (coinTaken ? 1 : 0)} level={5} health={health} onQuit={onExit} />
       {tick < 140 ? (
         <View style={{ position: "absolute", top: 60, left: 0, right: 0, alignItems: "center", pointerEvents: "none" }}>
           <PixelText size={14} color={COLORS.coinInner}>CROCWORLD CROSSING</PixelText>
@@ -250,9 +249,6 @@ export function CrossyLevel({ onComplete, onExit }: { onComplete: () => void; on
           }}
         />
       ) : null}
-      <Pressable onPress={onExit} testID="btn-exit-level" style={{ position: "absolute", top: 10, right: 12, backgroundColor: COLORS.uiPanel, borderWidth: 2, borderColor: COLORS.uiText, paddingHorizontal: 8, paddingVertical: 4, zIndex: 40 }}>
-        <PixelText size={10}>QUIT</PixelText>
-      </Pressable>
       <GameControls moveRef={joyRef} />
     </View>
   );

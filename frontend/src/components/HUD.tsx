@@ -1,5 +1,6 @@
-import React from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, StyleSheet, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "../game/colors";
 import { PixelText } from "./RetroUI";
 import {
@@ -9,20 +10,23 @@ import {
   MINI_HOPPER,
 } from "../game/sprites";
 
-// HUD across all levels
+// HUD across all levels — compact, safe-area aware
 export function HUD({
   memoryCount,
   level,
   health,
   maxHealth = 3,
   extra,
+  onQuit,
 }: {
   memoryCount: number;
   level: number;
   health: number;
   maxHealth?: number;
   extra?: React.ReactNode;
+  onQuit?: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const hearts: React.ReactNode[] = [];
   for (let i = 0; i < maxHealth; i++) {
     hearts.push(
@@ -33,31 +37,39 @@ export function HUD({
   }
 
   return (
-    <View style={[styles.hud, { pointerEvents: "none" as const }]} testID="game-hud">
-      <View style={styles.hudLeft}>
-        <View style={styles.hudPanel}>
-          <PixelText size={12}>LEVEL {level}/10</PixelText>
+    <View
+      style={[styles.hud, { top: 8 + insets.top, left: 8 + insets.left, right: 8 + insets.right }]}
+      pointerEvents="box-none"
+      testID="game-hud"
+    >
+      {/* top-left: level + coin progress in one compact panel */}
+      <View style={[styles.hudPanel, styles.row]} pointerEvents="none">
+        <PixelText size={11}>LV {level}/10</PixelText>
+        <View style={styles.sep} />
+        <View style={{ marginRight: 4 }}>
+          <PixelSprite sprite={COIN} pixelSize={2} />
         </View>
-        <View style={[styles.hudPanel, { flexDirection: "row", alignItems: "center" }]}>
-          <View style={{ marginRight: 6 }}>
-            <PixelSprite sprite={COIN} pixelSize={2} />
-          </View>
-          <PixelText size={12} testID="memory-count">
-            {memoryCount}/10
-          </PixelText>
-        </View>
+        <PixelText size={11} testID="memory-count">
+          {memoryCount}/10
+        </PixelText>
       </View>
-      <View style={styles.hudRight}>
-        {extra}
-        <View style={[styles.hudPanel, { flexDirection: "row", alignItems: "center", marginRight: 60 }]}>
+      {/* top-right: extras (timer/notes), hearts, menu */}
+      <View style={styles.hudRight} pointerEvents="box-none">
+        <View style={styles.row} pointerEvents="none">{extra}</View>
+        <View style={[styles.hudPanel, styles.row]} pointerEvents="none">
           {hearts}
         </View>
+        {onQuit ? (
+          <Pressable onPress={onQuit} testID="btn-exit-level" style={styles.menuBtn}>
+            <PixelText size={10}>MENU</PixelText>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
 }
 
-// Simple dialog bubble at the bottom middle-top of screen
+// Compact dialog bubble with a typewriter reveal; tap to reveal instantly / advance
 export function DialogBubble({
   speaker,
   text,
@@ -71,25 +83,52 @@ export function DialogBubble({
   onNext?: () => void;
   testID?: string;
 }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    setShown(0);
+    const iv = setInterval(() => {
+      setShown((s) => {
+        if (s + 2 >= text.length) {
+          clearInterval(iv);
+          return text.length;
+        }
+        return s + 2;
+      });
+    }, 22);
+    return () => clearInterval(iv);
+  }, [text]);
+  const full = shown >= text.length;
+  const onPress = () => {
+    if (!full) setShown(text.length);
+    else if (onNext) onNext();
+  };
   return (
-    <View style={[styles.dialogWrap, { pointerEvents: "box-none" as const }]} testID={testID}>
-      <View style={styles.dialogPanel}>
+    <View style={styles.dialogWrap} pointerEvents="box-none" testID={testID}>
+      <Pressable style={styles.dialogPanel} onPress={onPress}>
         <View style={[styles.speakerTag, { backgroundColor: color }]}>
-          <PixelText size={11}>{speaker}</PixelText>
+          <PixelText size={10}>{speaker}</PixelText>
         </View>
-        <View style={{ padding: 12 }}>
-          <PixelText size={13} color={COLORS.uiText}>
+        <View style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
+          {/* invisible full text reserves the final layout so typing doesn't jump */}
+          <PixelText size={11} style={{ opacity: 0 }}>
             {text}
           </PixelText>
-          {onNext ? (
-            <View style={{ alignItems: "flex-end", marginTop: 6 }}>
-              <PixelText size={10} color={COLORS.uiTextDim}>
+          <View style={StyleSheet.absoluteFill}>
+            <View style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
+              <PixelText size={11} color={COLORS.uiText}>
+                {text.slice(0, shown)}
+              </PixelText>
+            </View>
+          </View>
+          {onNext && full ? (
+            <View style={{ alignItems: "flex-end", marginTop: 4 }}>
+              <PixelText size={9} color={COLORS.uiTextDim}>
                 TAP TO CONTINUE
               </PixelText>
             </View>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     </View>
   );
 }
@@ -118,7 +157,7 @@ export function SpeechBubble({
 }) {
   const W = 200;
   return (
-    <View style={{ position: "absolute", left: x - W / 2, top: Math.max(2, y - 92), width: W, zIndex: 26, alignItems: "center", pointerEvents: "none" }}>
+    <View style={{ position: "absolute", left: x - W / 2, top: Math.max(2, y - 92), width: W, zIndex: 32, alignItems: "center", pointerEvents: "none" }}>
       <View style={bubbleStyles.panel}>
         <View style={[bubbleStyles.tag, { backgroundColor: color }]}>
           <PixelText size={8} color={COLORS.uiText}>{speaker}</PixelText>
@@ -166,48 +205,54 @@ const bubbleStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   hud: {
     position: "absolute",
-    top: 12,
-    left: 12,
-    right: 12,
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "flex-start",
     zIndex: 20,
   },
-  hudLeft: {
-    flexDirection: "row",
-    gap: 8,
-  },
+  row: { flexDirection: "row", alignItems: "center" },
+  sep: { width: 2, height: 14, backgroundColor: COLORS.uiBorder, marginHorizontal: 8 },
   hudRight: {
     flexDirection: "row",
-    gap: 8,
+    alignItems: "flex-start",
   },
   hudPanel: {
-    backgroundColor: COLORS.uiPanel,
+    backgroundColor: "rgba(26,17,40,0.82)",
     borderWidth: 2,
     borderColor: COLORS.uiBorder,
     paddingHorizontal: 10,
     paddingVertical: 6,
     marginRight: 6,
   },
+  menuBtn: {
+    backgroundColor: COLORS.uiPanel,
+    borderWidth: 2,
+    borderColor: COLORS.uiText,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    minWidth: 60,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   dialogWrap: {
     position: "absolute",
     left: 0,
     right: 0,
-    top: 60,
+    top: 52,
     alignItems: "center",
     zIndex: 30,
   },
   dialogPanel: {
-    minWidth: "60%",
-    maxWidth: "80%",
-    backgroundColor: COLORS.uiPanel,
+    maxWidth: "64%",
+    minWidth: 260,
+    backgroundColor: "rgba(26,17,40,0.94)",
     borderWidth: 3,
     borderColor: COLORS.uiBorder,
   },
   speakerTag: {
     alignSelf: "flex-start",
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 3,
     marginLeft: -3,
     marginTop: -3,
     borderWidth: 2,

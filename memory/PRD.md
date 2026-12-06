@@ -78,3 +78,16 @@ HIDDEN EXITS: portal exits are disguised as world objects (`exitDisguise` FurnTy
 
 ## Known / Placeholders
 - (none — all 10 memories personalised)
+
+## December Update (video cutscenes + big polish batch)
+- INTRO = Vid1+Vid2, ENDING = Vid3 (user's AI pixel cutscene videos, streamed from customer-assets URLs, played via expo-video in src/components/VideoScene.tsx with SKIP; bg music stopped during videos). Old Cutscenes.tsx deleted.
+- CHARACTERS: sprites now cut DIRECTLY from Vid2 lineup frame (forward-facing, Mario-style: always face player, feet shuffle when walking). CharacterSprite rewritten (dir/flip ignored); CHAR_SIZES dad 26x60, tesh 20x56, jd 22x56, mum 19x52. Frames assets/charframes/*_d0..d3 only.
+- LOADING SCREEN (src/components/LoadingScreen.tsx): 5s before each level — green-filling bar, LOADING with cycling dots, 4 family chars run along the bar. Level mounts only after loading completes.
+- LEVEL 6 = "THE BRAAI DASH" (src/components/DinoLevel.tsx): Chrome-dino runner, JUMP button (control-jump), grasshopper minions, 1000M target then coin + MemoryUnlock. Old braai adventure config deleted.
+- Racing lvl 3: SA minibus taxis + trucks in traffic; Mum says "Indren" (no nicknames, ever).
+- Maze lvl 8: extra bends/dead-ends. Kitchen lvl 2: spawn moved inside kitchen (470,300).
+- Exit disguises: NO glow/highlight; instead Tesh hint dialogs 18s after coin if exit not found.
+- MEMORY VAULT gifts (locked until 10/10 coins): "THESE YEARS" poem on ancient-scroll UI + WhatsApp family video (gift-card-poem / gift-card-video in app/memories.tsx).
+- Landscape locked at app root (_layout.tsx).
+- HUD: compact LV+coin chip top-left; extras+hearts+MENU (btn-exit-level) top-right, safe-area aware; INTERACT button active-state; DialogBubble typewriter; boss victory staged sequence w/ CONTINUE (btn-boss-continue), phase-checkpoint respawn.
+- Iteration_8 verified fixes: video autoplay via useEffect play() + 100% sized VideoView (letterboxed), LOADING VIDEO text until readyToPlay, 44px SKIP; loading screen set before level advance (no gameplay flash); boss shockwave no damage during intro + 1.5s grace after intro; dino minions pixelSize 6 on grass w/ matching hitbox; landscape stays locked on game exit; hint timer starts after MemoryUnlock continue; truck full-length hitbox; vault copy "TAP AN UNLOCKED COIN"; poem uses shadow={false} (crisp). Progress storage key: dads_level_50_progress_v1.

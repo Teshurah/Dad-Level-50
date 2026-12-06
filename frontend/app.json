@@ -43,7 +43,8 @@
           "backgroundColor": "#1a1128"
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true

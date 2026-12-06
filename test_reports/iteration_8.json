@@ -1,0 +1,35 @@
+{
+  "summary": "Re-test of the 7 bugs from iteration_7 (Expo web, 844x390, frontend only). 6 of 7 are fixed. BUG1/2: the intro video now autoplays (currentTime went from 2.27 to 6.30s, paused=false, and the dialog frame changed) with no NotAllowedError in headless Chromium. The video element is 844x390 with object-fit contain: 16:9 videos are pillarboxed and the portrait family video is centred. SKIP is 78x44 and leads to the loading screen and then Level 1. BUG2b: the ending video autoplays and is fitted, and SKIP goes to /memories. BUG3: after NEXT LEVEL, the rAF sampler and MutationObserver saw 0 frames of level-2 gameplay without the loading screen. BUG4: hearts stayed 3/3 for the whole boss-intro banner (about 2.4s); the first damage came 600ms after the banner, from boss contact. BUG5: minions render at 36x30 with their bottoms at y 285-289 on the grass line (groundY 289). Running into them cost hearts; an auto-jumper made 8 jumps with no damage. BUG6: no unlockAsync left in the code. BUG7: the vault hint reads 'TAP AN UNLOCKED COIN TO VIEW' and the hint and truck-hitbox code is correct. FAIL: the poem text still has a hard black 2px 2px drop-shadow (computed text-shadow 'rgb(0, 0, 0) 2px 2px 0px'). Regression: levels 1-10 all load behind the 5.3s loading screen, with no red screens and no console errors.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "memories.tsx poem scroll", "issue": "The poem fix did not work. PixelText (RetroUI.tsx:32) applies a web textShadow '2px 2px 0px #000' when shadow=true (the default). Passing style textShadowColor:'transparent' does not override it, so every poem line still renders with a black drop-shadow on the parchment (computed text-shadow rgb(0,0,0) 2px 2px 0px).", "testID": "poem-scroll", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "BossLevel (L10)", "issues": ["After the intro ends, the boss is directly above the idle player, about 136px away. Contact damage lands about 0.6s after the banner disappears, and an idle player loses all 3 hearts within about 2.5s. Consider a ~1s grace window or spawning the player further away (game-balance, optional)."]},
+      {"screen": "CrocWorld (L5)", "issues": ["The JD dialog bubble overlaps the faded 'CROCWORLD CROSSING' title card text behind it (cosmetic)."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [".screenshots/intro1.png", ".screenshots/intro2.png", ".screenshots/after_next.png", ".screenshots/boss_intro.png", ".screenshots/dino_minions.png", ".screenshots/poem.png", ".screenshots/famvid.png"],
+  "action_items": [
+    "LOW memories.tsx:178,181,186: replace style textShadowColor:'transparent' with the existing PixelText prop shadow={false} so the poem text renders without the black drop-shadow.",
+    "OPTIONAL BossLevel.tsx: add a short post-intro grace period (e.g. set lastHit.current = Date.now() + 300 when intro ends) or keep the boss from chasing for ~1s so the first hit is not near-instant.",
+    "Code health (carried over): AdventureLevel.tsx is still over 700 lines."
+  ],
+  "critical_code_review_comments": [
+    "VideoScene: play() is now called from an effect 150ms after mount, and statusChange readyToPlay hides the LOADING text. Correct on web.",
+    "game.tsx onNext sets loading=true in the same batch as setLevel/setPhase, so there is no flash. Confirmed empirically.",
+    "BossLevel: the ring damage guard `!intro.current.active` works. The landing ring is already past the player's spawn by the time the intro ends (r ~500px).",
+    "DinoLevel: hitbox w/h is derived from MINI_HOPPER * HOP_PX, matching the render. The sprite bottom is anchored to groundY, minus a 0-4px bob.",
+    "RacingLevel: the truck now uses an interval overlap with 96px length."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "N/A (not requested)", "frontend": "93% (13/14 checks passed; poem shadow fails)" },
+  "seed_data_creation": "None. localStorage progress was seeded only inside the test browser context and removed afterwards.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Hearts via JS: document.querySelector('[data-testid=game-hud]').children[1].children[1].children, counting those with opacity '1'. Dino minions are 36x30 children of dino-level with top ~255-260. Jumping when minion left is 150-215 avoids all hits. Hiccup (34x28 at left 58) is not a minion. The Level 1 coin route works best by steering toward the memory-coin bounding box, then toward the exit-door bottom. Headless Chromium autoplays the unmuted videos fine.",
+  "rca_of_issue": "Poem shadow: RetroUI PixelText applies a web-only `textShadow` CSS string when shadow=true. RN-web keeps it as-is, so textShadowColor:'transparent' does not override it. Mitigation: shadow={false}."
+}
